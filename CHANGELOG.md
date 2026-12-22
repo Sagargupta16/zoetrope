@@ -2,6 +2,10 @@
 
 Every change to this copy of the video-producer package it was adapted from. The version numbers are this copy's own; the package as received is 1.0.0. File and section names in 1.0.0 and 1.1.0 refer to the package's original layout (`references/01-producer-playbook.md` to `10-qa-and-house-rules.md`).
 
+## 2.12.2 - 2026-12-22
+
+- **The speech lock moves filelock from 4.2.10 to 4.7.0**, past its 30 open advisories; 4.3.0 is the first release clear of all of them. Nothing else in `requirements-speech.txt` changes.
+
 ## 2.12.1 - 2026-11-27
 
 Two things a queue of finished films showed about the studio engine.
