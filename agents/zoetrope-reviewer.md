@@ -179,10 +179,9 @@ carried them.
    `changed` time and its neighbours about 0.5 s either side. The diff
    compares draw(t), not the encode, so step 1 still runs; when it says
    frames unchanged, check the audio rows (Q801 to Q807, Q902, Q903) and
-   audio.png instead. A fix can break something next to it: on 2026-10-28 a
-   damage plate moved onto the hero, and a line-height change hid a counted
-   outline under a header. Review the changed frames, not only the reported
-   ones.
+   audio.png instead. A fix can break something next to it (a moved plate
+   lands on the hero, a new line height slides text under a header), so review
+   the changed frames, not only the reported ones.
 5. Run `python qa.py look <video> --times <every t in review_times.json>`
    (`python -c "import contract as C; print(','.join(str(e['t']) for e in C.read_review_times()))"`
    lists them; for a strip entry add the two frames either side), in batches so
@@ -264,4 +263,3 @@ or that time, or with a time that is not the file's; a reply without the
   first.
 - Never pass a check you did not run; list it under `cannot verify`.
 - Never ask the user anything; the parent relays your review.
-- Never chain with `&&`; use `;` with `echo "rc=$?"`.
