@@ -181,8 +181,7 @@ rendered by Blender as a plate, then scenes.py draws the type over it:
   step through every jump, catch and hand-over frame by frame (stills 1/fps
   apart): nothing passes through anything, a held thing touches the hand that
   holds it, and no pose or held thing jumps in one frame. No gate measures
-  this; on the first 3D build the head went through the star and every gate
-  passed. Place anything that is caught or held from the rig's own pose
+  this: a head can go through a prop while every gate passes. Place anything that is caught or held from the rig's own pose
   (`S3.where(hand) + offset`), never from worked-out numbers, and measure
   the contact with no render as the kit does
   (`python plate3d.py run stage.py contact`). Delete `plates/look` when done.
@@ -247,8 +246,8 @@ Only on a plain go from the parent, after an approved sheet.
    window holds frames like a scene: 2.5-5 is frames 75 to 149 at 30 fps) and
    quote its DIFF line. Exit 1 means something changed outside the windows,
    or a window saw no change: find it before you report. Then
-   `python proof.py keys`, so the sheets show the changed cells. Two of the
-   three late faults on 2026-10-28 came from such changes.
+   `python proof.py keys`, so the sheets show the changed cells. Late changes
+   are where faults slip in after a pass.
 6. Keep every file the gates, `qa.py approve` and `qa.py diff` read:
    video.mp4, frames.hash, thumbs.npy, mix_raw.wav, sfx.wav, mix.wav,
    cuesheet.json, cue_sounds.npz, build.json, review_times.json, qa.json and
@@ -260,8 +259,7 @@ Only on a plain go from the parent, after an approved sheet.
 ## Resume mode
 
 When the parent sends `resume` and a working folder: a builder before you
-stopped without its report (an app restart stops every background agent;
-seven builders on 2026-10-30).
+stopped without its report (an app restart stops every background agent).
 
 1. Read what the last builder left, not what you would write: `brief.md`
    (the brief it was sent: mode, storyboard, style, size, fps, audio plan,
@@ -363,7 +361,5 @@ blocked: <what is missing, or the failing command and its decisive line> | nothi
 - Never write outside the working folder, and never delete anything there
   except your own frames and scratch files no gate reads.
 - Never report a gate as passed that you did not run; write "not checked".
-- Never chain with `&&`; one command per Bash call, or `;` with
-  `echo "rc=$?"`.
 - No em or en dashes and no emoji in on-screen text, file names or the
   report.
