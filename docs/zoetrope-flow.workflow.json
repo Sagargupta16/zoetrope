@@ -86,7 +86,7 @@
       "col": 0,
       "type": "frontend",
       "label": "Brief + style pick",
-      "sublabel": "3 questions, 40 style cards",
+      "sublabel": "3 questions, 41 style cards",
       "sources": [
         {
           "path": "skills/zoetrope/SKILL.md",
@@ -271,7 +271,7 @@
       "col": 4,
       "type": "security",
       "label": "qa.py check",
-      "sublabel": "60 Q codes on the file",
+      "sublabel": "63 Q codes on the file",
       "tag": "FIX: .rejected.mp4",
       "sources": [
         {
@@ -465,7 +465,7 @@
       "items": [
         "One frame clock, frame_of, for every module",
         "Row: PASS, FIX, NOTE, NOT CHECKED (exit 2)",
-        "60 Q codes, each with its owner module",
+        "63 Q codes, each with its owner module",
         "Ctx decodes the file once for every gate"
       ]
     },
@@ -483,7 +483,7 @@
       "dot": "emerald",
       "title": "Proved by",
       "items": [
-        "qa.py selftest: 161 planted faults cover all 60 codes",
+        "qa.py selftest: 186 planted faults cover all 63 codes",
         "Template smoke at 1920x1080 and 1080x1920"
       ]
     }
