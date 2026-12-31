@@ -145,7 +145,7 @@
         return { v: a.path.at(clamp(grown(a, t) + (m.lead || 0) * RAD, 0, a.path.length)), z: m.zoom || 1 };
       }
       if (m.along !== undefined) return { v: arcs[m.along].path.at(lerp(m.km, m.toKm === undefined ? m.km : m.toKm, ease.linear(remap(t, m.at, m.t1 === undefined ? m.at + 1 : m.t1))) / KM), z: m.zoom || 1 };
-      return { v: vec(m.lon + (m.drift || 0) * (t - (m.at === undefined ? ctx.at : m.at)), m.lat), z: m.zoom || 1 };
+      return { v: vec(m.lon + (m.drift || 0) * (t - (m.at === undefined ? 0 : m.at)), m.lat), z: m.zoom || 1 };
     };
     const camera = t => {
       let now = goal(moves[0], t);

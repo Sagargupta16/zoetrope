@@ -291,7 +291,7 @@ moves = [
 arcs = [{"from": [66.67, 25.28], "to": [162.23, 58.62], "long": True, "t0": "L03:0", "t1": "L06:3", "boat": True, "km": True}]
 marks = [{"at": -1, "lon": 66.67, "lat": 25.28, "text": "Pakistan"}]
 plan.shot("s01", media=atlas(moves, arcs=arcs, marks=marks), long=True, over=[{"type": "hook", ...}])
-plan.shot("end", **end_card(["32,090 KM"], "Send this ...", cue="L08:end+0.1", media=atlas(moves, arcs=arcs, dim=0.62)))
+plan.shot("end", **end_card(["32,090 KM"], "Send this ...", cue="L08:end+0.1", seconds=2.0, media=atlas(moves, arcs=arcs, dim=0.62)))
 ```
 
 - `format="short"` is a film of 15 to 60 s: P01 takes that range and P13 asks for no clips. Aim for 60 to 80 spoken words and a flight or a new mark on nearly every line. Its end card holds 1.6 to 2.5 s (P11): a short film loops at once.

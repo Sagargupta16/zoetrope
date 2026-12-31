@@ -524,6 +524,24 @@ def luminance(rgb: tuple[float, float, float]) -> float:
     )
 
 
+def map_moments(media: dict) -> list[float]:
+    """When a map (kit_atlas.js) is worth a frame: each flight landed, each pin, line and tint standing and again
+    just before it leaves, each route at its end. A map film is one long shot, which start, middle and end miss."""
+    if media.get("graphic") != "atlas":
+        return []
+    found = [
+        move["at"] + move.get("d", 1.6) + 0.1
+        for move in media.get("moves") or []
+        if "at" in move
+    ]
+    for key in ("marks", "lines", "tints"):
+        for item in media.get(key) or []:
+            found.append(item["at"] + 0.7)
+            if isinstance(item.get("out"), (int, float)):
+                found.append(item["out"] - 0.1)
+    return found + [arc["t1"] + 0.1 for arc in media.get("arcs") or []]
+
+
 def frames(build: Path, extra: str | None) -> int:
     import numpy as np
     from PIL import Image
@@ -549,6 +567,9 @@ def frames(build: Path, extra: str | None) -> int:
             first = last = (shot["t0"] + shot["t1"]) / 2
         for moment in (first, (first + last) / 2, last):
             moments[round(moment, 2)] = shot["id"]
+        for moment in map_moments(shot.get("media") or {}):
+            if first <= moment <= last:
+                moments[round(moment, 2)] = shot["id"]
         for spec in shot["over"]:
             moments[round(min(max(spec["at"] + 0.7, first), last), 2)] = shot["id"]
             # a stop that pops its name as it is reached (route big: 8% from its left edge, over its note)

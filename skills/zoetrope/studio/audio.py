@@ -413,7 +413,7 @@ def mix(batch, build: Path, video: str | None = None) -> None:
             for step, at in enumerate(shot.get("flights", [])):
                 cues.append(("whoosh", at + 0.3, None, 100 * number + step))
             for step, mark in enumerate(media.get("marks", [])):
-                if mark["at"] > shot["t0"] and not mark.get("plain"):
+                if shot["t0"] < mark["at"] < shot["t1"] and not mark.get("plain"):
                     cues.append(("pop", mark["at"], 0.3, 100 * number + step))
         for item in shot["over"]:
             auto = {

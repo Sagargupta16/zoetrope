@@ -1179,6 +1179,9 @@ def cmd_look(args) -> int:
         sheets, frames = sheet.look(video, build / "proof" / "look", args.step)
         pages = sheet.cut_strips(video, cuts, build / "proof" / "look")
     except (OSError, RuntimeError) as error:
+        # half a look is no look: package counts these sheets
+        for old in (build / "proof" / "look").glob("look_*.png"):
+            old.unlink()
         print(f"NOT CHECKED: {error}")
         return NOT_CHECKED
     for path in [*sheets, *pages]:
