@@ -161,6 +161,62 @@ def look(
     return sheets, len(times)
 
 
+def cut_strips(
+    film: Path, cuts: list[float], out: Path, width: int = 270, rows: int = 6
+) -> list[Path]:
+    """The frames either side of every cut, one row a cut: 0.2 s before, the last frame before, the first frame
+    after, 0.2 s after. A label that jumps, a flash of an empty frame or a picture that does not carry over shows
+    here and on no sheet of even steps. Returns the pages; raises RuntimeError when ffmpeg fails."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("the cut strips need ffmpeg on PATH")
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("cuts_*.png"):
+        old.unlink()
+    tall = round(width * 1920 / 1080)
+    font = ImageFont.load_default(24)
+    steps = (-0.2, -1 / 30, 0.0, 0.2)
+    pages = []
+    frame = out / "cut.png"
+    for first in range(0, len(cuts), rows):
+        chunk = cuts[first : first + rows]
+        # two cuts side by side, so a page stays readable
+        page = Image.new(
+            "RGB",
+            (2 * len(steps) * width + 24, -(-len(chunk) // 2) * (tall + 12)),
+            (20, 20, 20),
+        )
+        draw = ImageDraw.Draw(page)
+        for index, cut in enumerate(chunk):
+            for column, step in enumerate(steps):
+                # half a frame early, so the seek lands on the frame meant and not on its neighbour
+                at = max(0.0, cut + step - 1 / 60)
+                frame.unlink(missing_ok=True)
+                subprocess.run(
+                    [ffmpeg, "-v", "error", "-y", "-ss", f"{at:.4f}", "-i", str(film)]
+                    + ["-frames:v", "1", "-vf", f"scale={width}:{tall}", str(frame)],
+                    capture_output=True,
+                    check=False,
+                )
+                if not frame.is_file():
+                    raise RuntimeError(
+                        f"ffmpeg wrote no frame at {at:.2f} s of {film.name}"
+                    )
+                x = (index % 2) * (len(steps) * width + 24) + column * width
+                y = (index // 2) * (tall + 12)
+                with Image.open(frame) as picture:
+                    page.paste(picture.convert("RGB"), (x, y))
+                draw.rectangle((x, y, x + 96, y + 32), fill=(0, 0, 0))
+                draw.text(
+                    (x + 6, y + 3), f"{cut + step:.2f}", font=font, fill=(255, 230, 0)
+                )
+        name = out / f"cuts_{len(pages) + 1:02d}.png"
+        page.save(name)
+        pages.append(name)
+    frame.unlink(missing_ok=True)
+    return pages
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("out")

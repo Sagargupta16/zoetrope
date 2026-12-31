@@ -42,7 +42,7 @@ Never:
 | 3D, image plates | A 3D card renders its picture in Blender as a plate (`references/plates.md`; generated: `references/image-plates.md`): run `python <skill>/engine/plate3d.py fetch` here once (324 MB); the builder cannot download. |
 | Viewer | Open the contact sheet or video in the OS default app. |
 | Fact checks | The agent's web search and fetch. |
-| Studio | Narrated films on an HTML stage: `python <skill>/studio/studio.py` (`references/studio.md`); needs Chrome, playwright and a local ComfyUI. |
+| Studio | Narrated films on an HTML stage: `python <skill>/studio/studio.py` (`references/studio.md`); needs Chrome, playwright and, for generated pictures only, a local ComfyUI. A 15 to 60 s map or geography film: its `atlas` globe, no ComfyUI ("Maps" in the manual). |
 | Fonts | The 14 free families 24 cards name (SIL OFL) are cached by `engine/fonts.py` and drawn by name: `bold="Nunito:800"` in any text helper (`python fonts.py list`; `fetch` once on a new machine, 6.8 MB). |
 
 Save outputs to `outputs/<slug>/` under the current folder (never inside `<skill>`) unless the user names one. A batch of videos gets `outputs/<batch>/`: `videos/` for the finished files, `builds/<nn-slug>/` per working folder, plus its scenarios and notes.

@@ -41,6 +41,8 @@ CHROME_ARGS = [
     "--disable-renderer-backgrounding",
     "--disable-backgrounding-occluded-windows",
     "--font-render-hinting=none",
+    # On a laptop with two graphics chips Chrome takes the slow one, and copying a frame out is most of the render.
+    "--force_high_performance_gpu",
 ]
 
 
@@ -106,12 +108,19 @@ class Routed(Quiet):
         return str(target)
 
 
+class Server(http.server.ThreadingHTTPServer):
+    """Several Chromes load the stage at the same moment, up to six connections each; the default queue of five
+    refuses the rest on a busy machine, and the page then starts without its scripts."""
+
+    request_queue_size = 128
+
+
 def serve(build: Path) -> tuple[http.server.ThreadingHTTPServer, str]:
     fonts_ready()
     handler = type(
         "Handler", (Routed,), {"roots": {"studio": STUDIO, "build": build.resolve()}}
     )
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server = Server(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, f"http://127.0.0.1:{server.server_address[1]}"
 
@@ -121,11 +130,19 @@ def open_page(play, url: str):
     page = browser.new_page(
         viewport={"width": 1080, "height": 1920}, device_scale_factor=1
     )
-    page.goto(url)
-    page.wait_for_function(
-        "window.__ready === true || !!window.__error", timeout=180_000
-    )
-    error = page.evaluate("window.__error || null")
+    lost: list[str] = []
+    page.on("requestfailed", lambda request: lost.append(request.url))
+    # A request that Chrome loses while several workers start at once leaves a script out ("Kit is not defined"),
+    # and the same page loads a moment later: one second try, then the error stands.
+    for attempt in range(2):
+        page.goto(url)
+        page.wait_for_function(
+            "window.__ready === true || !!window.__error", timeout=180_000
+        )
+        error = page.evaluate("window.__error || null")
+        if not error or attempt or "is not defined" not in error:
+            break
+        print(f"stage: {error}; loading again. Lost: {lost or 'none'}", file=sys.stderr)
     if error:
         browser.close()
         raise SystemExit(f"stage error: {error}")

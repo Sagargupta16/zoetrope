@@ -149,7 +149,7 @@ def end_card(
     big: list[str],
     line: str | None = None,
     *,
-    use: str,
+    use: str | None = None,
     cue: str,
     seconds: float = 3.0,
     end: dict | None = None,
@@ -158,7 +158,7 @@ def end_card(
 ) -> dict:
     """The fields of the closing shot: the end overlay over a blurred earlier picture, with the handle and the
     AI line the batch names (batch.json `end`), so no film types them again. `line` is this film's send line
-    (a line break in it is kept); without one the batch's `follow` line stands. `chip` is a small dark chip
+    (a line break in it is kept); without one the batch's `follow` line stands. A film with no still gives `media` (a dimmed atlas) and no `use`. `chip` is a small dark chip
     under the big words (AS OF 2026 under a claim about today). A batch whose `ai_line` is empty gets no AI
     line: the card then holds the end overlay alone, and `plan.find("end", "source")` is None.
 
@@ -188,17 +188,27 @@ def end_card(
                 "align": "center",
             }
         )
+    if use is None and "media" not in k:
+        raise TypeError(
+            "end_card needs use= (an earlier shot) or media= (a drawn picture)"
+        )
+    # the owner's still, never its clip played on past its end; a drawn picture dims itself
+    under = {} if use is None else {"use": use, "media": "still", "grade": "blur"}
     return {
         "cue": cue,
         "len": seconds,
-        "use": use,
-        "media": "still",  # the owner's still, never its clip played on past its end
-        "grade": "blur",
+        **under,
         "captions": False,
         "tin": {"kind": "fade", "d": 0.4},
         "over": over,
         **k,
     }
+
+
+def atlas(moves: list[dict], **k) -> dict:
+    """The media of a map shot: a full-frame globe with one camera flight (kit_atlas.js lists the keys).
+    A map film is one such shot (`"long": True`) and an end card over the same map."""
+    return {"kind": "none", "graphic": "atlas", "moves": moves, **k}
 
 
 def _fingerprint(shot: dict) -> str:
@@ -208,9 +218,11 @@ def _fingerprint(shot: dict) -> str:
 class Plan:
     """The shots of one film, the layered blocks that fix them, and the files they write."""
 
-    def __init__(self, slug: str, look: str):
+    def __init__(self, slug: str, look: str, format: str | None = None):
+        """`format="short"` is a film of 15 to 60 s (the plan check's lengths and clip count follow it)."""
         self.slug = slug
         self.look = look
+        self.format = format
         self.shots: list[dict] = []
         self.blocks: list[tuple[str, object]] = []
 
@@ -316,6 +328,8 @@ class Plan:
                 "look": self.look,
                 "shots": copy.deepcopy(self.shots),
             }
+            if self.format:
+                result["format"] = self.format
         finally:
             self.shots = base
         return result, last
@@ -441,6 +455,18 @@ def selftest() -> None:
         problems.append("end_card left out the AI line of a batch that sets one")
     if [item["type"] for item in bare["over"]] != ["end"]:
         problems.append("end_card drew an AI line for a batch whose ai_line is empty")
+    # a map film: the end card stands on the map itself, and the format reaches shots.json
+    world = atlas([{"lon": 0, "lat": 20}, {"at": "L01:0", "lon": 90, "lat": 0}])
+    over_map = end_card(["END"], cue="L02:end", end={}, media=world)
+    if over_map["media"] != world or "use" in over_map or "grade" in over_map:
+        problems.append("end_card over a map must keep the map and no still")
+    try:
+        end_card(["END"], cue="L02:end", end={})
+        problems.append("end_card took neither use nor media")
+    except TypeError:
+        pass
+    if Plan("a", "b", format="short").build()[0].get("format") != "short":
+        problems.append("the film's format is not in shots.json")
     closing = Plan("probe", "look")
     closing.shot("end", **bare)
     if (

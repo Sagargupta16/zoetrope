@@ -111,7 +111,7 @@ def cue_time(
     return tokens[position]["t0"] - lead + shift
 
 
-NESTED_CUES = ("at", "t0", "t1", "failAt", "moveAt", "until", "hotAt")
+NESTED_CUES = ("at", "t0", "t1", "rest", "failAt", "moveAt", "until", "hotAt")
 # Keys of an overlay itself that hold a cue (its own "at" and "out" are handled apart).
 TOP_CUES = (
     "failAt",
@@ -175,9 +175,10 @@ def nested(value: object, lines: dict, start: float, top: bool = True) -> object
     if isinstance(value, dict):
         out = {}
         for key, item in value.items():
-            if key in (TOP_CUES if top else NESTED_CUES) and isinstance(
-                item, (str, int, float)
-            ):
+            if (
+                key in (TOP_CUES if top else NESTED_CUES)
+                and isinstance(item, (str, int, float))
+            ) or (not top and key == "out" and isinstance(item, str)):
                 out[key] = snap(cue_time(item, lines, start, WORD_LEAD))
             else:
                 out[key] = (
@@ -448,6 +449,13 @@ def write_timeline(batch: object, build: Path) -> None:
                 dict(media), lines, t0
             )  # ringAt and other cues of a drawn picture
         entry.update({"t0": t0, "t1": t1, "media": media, "over": overlays})
+        if media.get("graphic") == "atlas":
+            # a map is one long shot: each flight of its camera is a new picture, as a cut is elsewhere
+            entry["flights"] = [
+                move["at"]
+                for move in media.get("moves", [])[1:]
+                if t0 < move["at"] < t1
+            ]
         entry["owner"] = shot.get("use", shot["id"])
         entry["generated"] = media.get("kind") in ("clip", "still")
         entry["real"] = any(spec.get("real") is True for spec in shot.get("over", []))
@@ -505,6 +513,8 @@ def write_timeline(batch: object, build: Path) -> None:
         "exempt": exempt,
         "says": says,
     }
+    if plan.get("format"):
+        result["format"] = plan["format"]
     for line in script.get("lines", []):
         if line.get("payoff") or line.get("beat") == "payoff":
             wanted = lines.get(line["id"])
