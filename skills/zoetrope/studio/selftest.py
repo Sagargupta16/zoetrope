@@ -17,6 +17,8 @@ same code can differ by one or two levels on a few edge pixels of large type (me
 of a frame, in the probe and in a finished film alike). So a frame whose digest differs is compared by the mean
 colour of each 60 px block, which that jitter moves by under 0.05 of 255 and a moved, missing or recoloured
 element moves by whole levels; the line printed says how many frames matched by digest and how many by blocks.
+The golden is drawn on one graphics chip (an RTX 4070 Laptop since 2.13.0). Another chip smooths edges its own way
+and can sit up to 1 of 255 off: compare the frames by eye, then --bless on that machine.
 """
 
 from __future__ import annotations

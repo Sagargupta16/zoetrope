@@ -2,6 +2,23 @@
 
 Every change to this copy of the video-producer package it was adapted from. The version numbers are this copy's own; the package as received is 1.0.0. File and section names in 1.0.0 and 1.1.0 refer to the package's original layout (`references/01-producer-playbook.md` to `10-qa-and-house-rules.md`).
 
+## 2.13.0 - 2026-12-31
+
+Short map films on the studio engine.
+
+- **`atlas`, a globe that fills the frame** (`studio/kit_atlas.js`). One camera flies between places on the spoken word or sails along a route; it draws great circles (the long way round too) with a boat, a plane and a running distance, pins and place names, meridians, tinted regions, and a flat map in a panel beside the globe. The coastlines are Natural Earth's 1:50m land (public domain, 335 KB, no borders). No generated picture, no GPU.
+- **`format="short"`** on `Plan` is a film of 15 to 60 s: P01 and P13 follow it. Flights count as picture changes in P02, P03 and L08, and the map's own events in P06.
+- **`shotkit`** gains `atlas()`, and `end_card()` takes `media` in place of `use`, for a film with no still.
+- **Sound follows the map**: a whoosh on each flight, a soft tick on each pin.
+- **The map draws more than sailing routes**: a bird at the head of a route, a route through given points (`via`), eight small drawings that stand on a pin (`icon`), and labels of two lines.
+- **Motion blur on fast flights.** The finished map is laid over itself along the camera's path inside half a frame and averaged, while its labels stay sharp. It is drawn once: the first version redrew it up to 11 times and tripled a film's render time.
+- **`look` also shows every cut**: four frames either side of each one (`cuts_NN.png`), where a jumping label or an empty frame hides from the even steps.
+- **`check frames` follows the map**: a frame where each flight lands, where each pin, line and tint stands and just before it leaves, and at each route's end. A map film is one long shot, and its start, middle and end alone missed names outside the safe box.
+- **A short film's end card holds 1.6 to 2.5 s** (P11), not 2.5 s or more. The manual gives short films three openings to choose from before the script, and one fresh reader in place of three.
+- **A render no longer loses its scripts when several workers start together** ("Kit is not defined"): the local server queued five connections and refused the rest on a busy machine; it now queues 128. A page that still fails to load is loaded once more, and the lost requests are named.
+- **Frames are captured on the fast graphics chip.** On a laptop with two, Chrome took the slow one, and copying a frame out of Chrome is most of a render. A 27 s film renders in 16 s instead of 28 (RTX 4070 Laptop against Intel UHD, four workers); eight workers were no faster than four. A machine with one chip is unchanged. The two chips smooth edges differently (at most 17 of 255 on 293 pixels of a probe frame, nothing moved), so the selftest's golden frames are drawn again.
+- **`render` refuses a music track whose file is not there before it draws the picture**; it used to fail after the whole render, in the mix.
+
 ## 2.12.3 - 2026-12-29
 
 - **`CLAUDE.md` keeps only what the code does not show**, at less than half its size.

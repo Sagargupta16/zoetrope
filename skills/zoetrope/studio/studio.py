@@ -1021,6 +1021,13 @@ def cmd_render(args) -> int:
             f"REFUSED script.json names no music: run script {args.build} --theme <theme> --track <track>"
         )
         return REFUSED
+    music = json.loads((build / "script.json").read_text(encoding="utf-8"))["music"]
+    track = Path(str(batch.music_dir)) / music["theme"] / f"{music['track']}.mp3"
+    if not track.is_file():  # found before the picture is drawn, not after
+        print(
+            f"REFUSED no music file {track}: name a track by its file name without .mp3"
+        )
+        return REFUSED
     problems = gate_problems(build)
     if problems:
         print("REFUSED render: the plan and lint checks do not stand at 0 FIX")
@@ -1153,7 +1160,9 @@ def cmd_look(args) -> int:
     """Sheets of the finished film at even steps: the owner's own look before the film is packaged."""
     build = build_dir(args.build)
     try:
-        slug = json.loads((build / "timeline.json").read_text(encoding="utf-8"))["slug"]
+        timeline = json.loads((build / "timeline.json").read_text(encoding="utf-8"))
+        slug = timeline["slug"]
+        cuts = [shot["t0"] for shot in timeline["shots"][1:]]
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"NOT CHECKED: timeline.json names no slug ({error})")
         return NOT_CHECKED
@@ -1168,13 +1177,18 @@ def cmd_look(args) -> int:
         return NOT_CHECKED
     try:
         sheets, frames = sheet.look(video, build / "proof" / "look", args.step)
+        pages = sheet.cut_strips(video, cuts, build / "proof" / "look")
     except (OSError, RuntimeError) as error:
+        # half a look is no look: package counts these sheets
+        for old in (build / "proof" / "look").glob("look_*.png"):
+            old.unlink()
         print(f"NOT CHECKED: {error}")
         return NOT_CHECKED
-    for path in sheets:
+    for path in [*sheets, *pages]:
         print(path)
     print(
-        f"look: {frames} frames on {len(sheets)} sheets, one every {args.step:g} s of out/{slug}.mp4: "
+        f"look: {frames} frames on {len(sheets)} sheets, one every {args.step:g} s of out/{slug}.mp4, "
+        f"and the frames either side of its {len(cuts)} cuts on {len(pages)}: "
         "open every sheet before you package"
     )
     return PASS

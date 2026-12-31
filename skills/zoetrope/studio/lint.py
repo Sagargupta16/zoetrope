@@ -819,7 +819,12 @@ def l07(film: Film, rows: list[dict]) -> None:
 def l08(film: Film, rows: list[dict]) -> None:
     if not film.shots or film.free(0.0):
         return
-    changes = {round(shot["t0"], 2) for shot in film.shots if 0 < shot["t0"] <= 3.5}
+    changes = {
+        round(moment, 2)
+        for shot in film.shots
+        for moment in (shot["t0"], *shot.get("flights", []))
+        if 0 < moment <= 3.5
+    }
     for shot in film.shots:
         for spec in shot["over"]:
             if spec.get("type") == "punch" and 0 < spec["at"] <= 3.5:

@@ -6,7 +6,7 @@ One line per rule of `studio.md` (beside this file), in the order a builder walk
 
 - [look] Every number, name and date has two sources in `facts.md`, with the sources' qualifiers kept; a computed figure is labelled as ours or left out.
 - [look] The film is about 95 to 118 s (the speech ends between 92 and 115 s, then a 3 s end card), 285 to 315 spoken words, and the last line answers the first.
-- [qa P01] The film runs 60 to 179 s.
+- [qa P01] The film runs 60 to 179 s, or 15 to 60 s with `format="short"`.
 - [qa P05] The spoken hook is over by 3 s; the first six seconds say what the thing is.
 - [qa P09] Speech covers 88% or more of the narrated stretch; a breath of 0.45 to 0.6 s only before a turn.
 - [look] A fresh reason to stay about every 15 to 20 s; the payoff at 70 to 85% of the runtime, marked `PAYOFF` in the script table.
@@ -75,7 +75,7 @@ Open each frame the checklist names at full size with the captions on, corners a
 ## 5. Plan check, then frames
 
 - [qa P03] Three picture changes before 3.5 s (the plan check's own count).
-- [qa P11] The last shot is an end card of 2.5 s or more over the opening picture.
+- [qa P11] The last shot is an end card of 2.5 s or more (1.6 to 2.5 s in a short film) over the opening picture.
 - Shoot the frames with `studio.py check <build> frames`, then run `studio.py check <build> lint-frames`. A count needs frames at its own moments: `check frames` shoots 0.1 s before and after every count's landing (a `number`'s `landAt`, the `until` of a `rail` or `years`) by itself, and L07's fix line is `python studio/studio.py check <build> frames`. Frames shot before the last `build` count as missing: `check lint-frames` gives `NOT CHECKED L00` (exit 2) until `check frames` runs again.
 - [qa F01] Every text box is inside x 60 to 1020, y 270 to 1252.
 - [qa F02] No text under 32 px.
@@ -96,7 +96,7 @@ Open each frame the checklist names at full size with the captions on, corners a
 - [qa V02] The file is under 95 MB.
 - [qa V03] The picture changes at least every 3 s on the file itself.
 - [look] Watch it once with the sound off and once with it on, as a first-time viewer.
-- [look] Before `package`: `studio.py look <build>` and open every sheet of `proof/look/` (a frame every 1.25 s of the file). Every reader saying READY is not the bar; `package` refuses a film nobody looked at since its last render.
+- [look] Before `package`: `studio.py look <build>` and open every sheet of `proof/look/` (a frame every 1.25 s of the file, and on `cuts_NN.png` the frames either side of every cut). Every reader saying READY is not the bar; `package` refuses a film nobody looked at since its last render.
 
 ## 7. The text under the film (`post.json`)
 

@@ -18,6 +18,7 @@ to builds/<slug>/proof/qa_<stage>.json.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import re
 import subprocess
@@ -127,6 +128,22 @@ def device_times(spec: dict) -> list[float]:
             for name in ("at", "hotAt"):
                 if isinstance(item.get(name), (int, float)):
                     found.append(item[name])
+    if spec.get("graphic") == "atlas":  # a map: flights, pins, lines, tints, routes
+        for key in ("moves", "marks", "lines", "tints"):
+            found += [item["at"] for item in spec.get(key) or [] if "at" in item]
+        found += [
+            spec["flat"][key]
+            for key in ("at", "out")
+            if key in (spec.get("flat") or {})
+        ]
+        for index, arc in enumerate(spec.get("arcs") or []):
+            found += [arc["t0"], arc["t1"]]
+            # a route the camera flies along shows new ground all the way
+            if any(move.get("follow") == index for move in spec.get("moves") or []):
+                found += [
+                    arc["t0"] + 3.0 * step
+                    for step in range(1, int((arc["t1"] - arc["t0"]) / 3.0) + 1)
+                ]
     found += [
         spec[name]
         for name in (
@@ -153,6 +170,11 @@ def device_times(spec: dict) -> list[float]:
 
 
 BARE_RUN = 10.0  # seconds: the longest run of shots on a bare plate (P12)
+END_CARD = {
+    False: 2.5,
+    True: 1.6,
+}  # seconds the last card holds at least, by "is it a short film" (P11)
+LENGTHS = {None: (60, 179), "short": (15, 60)}  # seconds, by the film's format (P01)
 CLIPS_A_MINUTE = 4  # the rule list's 8 clips in a two-minute film (P13)
 
 
@@ -170,18 +192,27 @@ def plan(build: Path) -> int:
     def free(moment: float) -> bool:
         return any(a - 0.01 <= moment < b for a, b in exempt)
 
-    lengths = [shot["t1"] - shot["t0"] for shot in shots if not free(shot["t0"])] or [
-        0.0
-    ]
+    # each flight of a map's camera starts a new picture, so it splits its shot for the pace rules
+    lengths = [
+        after - before
+        for shot in shots
+        if not free(shot["t0"])
+        for before, after in itertools.pairwise(
+            [shot["t0"], *shot.get("flights", []), shot["t1"]]
+        )
+    ] or [0.0]
     middle = sorted(lengths)[len(lengths) // 2]
-    if not 60 <= duration <= 179:
+    short = timeline.get("format") == "short"
+    least, most = LENGTHS["short" if short else None]
+    if not least <= duration <= most:
         row(
             rows,
             "P01",
             "FIX",
             None,
             f"the video runs {duration:.1f} s",
-            "keep it between 60 and 179 s (Reels over 3 minutes leave the Reels tab)",
+            f"keep it between {least} and {most} s"
+            + ("" if short else " (Reels over 3 minutes leave the Reels tab)"),
         )
     if middle > 2.9:
         row(
@@ -194,7 +225,12 @@ def plan(build: Path) -> int:
         )
     # STYLE: "The picture changes three times in the first 3.5 s: count the cuts and punch-ins".
     early = len(
-        {round(shot["t0"], 2) for shot in shots if 0 < shot["t0"] <= 3.5}
+        {
+            round(moment, 2)
+            for shot in shots
+            for moment in (shot["t0"], *shot.get("flights", []))
+            if 0 < moment <= 3.5
+        }
         | {
             round(spec["at"], 2)
             for shot in shots
@@ -384,14 +420,25 @@ def plan(build: Path) -> int:
             "the last shot has no end card",
             "add an end overlay",
         )
-    elif last["t1"] - last["t0"] < 2.5 - 0.001:  # both ends are snapped frame times
+    elif (
+        last["t1"] - last["t0"] < END_CARD[short] - 0.001
+    ):  # both ends are snapped frame times
         row(
             rows,
             "P11",
             "FIX",
             last["t0"],
             f"the end card holds {last['t1'] - last['t0']:.1f} s",
-            "2.5 s or more",
+            f"{END_CARD[short]} s or more",
+        )
+    elif short and last["t1"] - last["t0"] > 2.5 + 0.001:
+        row(
+            rows,
+            "P11",
+            "NOTE",
+            last["t0"],
+            f"the end card holds {last['t1'] - last['t0']:.1f} s of a short film",
+            "1.6 to 2.5 s: people leave on a still card, and a short film should loop at once",
         )
     # P12: a shot whose media is "none" shows a drawing or type on the kit's bare plate. One is a card; a run of
     # them is a slide deck (the engine's first film held 22 s and 17 s of it and every reader still said READY).
@@ -411,7 +458,10 @@ def plan(build: Path) -> int:
             and (spec.get("out") is None or spec["out"] >= shot["t1"] - 0.01)
         ]
         pictured = (
-            (media.get("kind", "none") != "none" or media.get("graphic") == "plate")
+            (
+                media.get("kind", "none") != "none"
+                or media.get("graphic") in ("plate", "atlas")
+            )
             and "ground" not in whole
         ) or "plate" in whole
         if pictured:
@@ -446,7 +496,7 @@ def plan(build: Path) -> int:
     }
     # An exempt stretch (a test on a still card) needs no clips: only the rest of the film counts.
     moving = max(0.0, duration - sum(b - a for a, b in exempt))
-    wanted = round(CLIPS_A_MINUTE * moving / 60)
+    wanted = 0 if short else round(CLIPS_A_MINUTE * moving / 60)
     if len(clips) < wanted:
         row(
             rows,
@@ -474,6 +524,24 @@ def luminance(rgb: tuple[float, float, float]) -> float:
     )
 
 
+def map_moments(media: dict) -> list[float]:
+    """When a map (kit_atlas.js) is worth a frame: each flight landed, each pin, line and tint standing and again
+    just before it leaves, each route at its end. A map film is one long shot, which start, middle and end miss."""
+    if media.get("graphic") != "atlas":
+        return []
+    found = [
+        move["at"] + move.get("d", 1.6) + 0.1
+        for move in media.get("moves") or []
+        if "at" in move
+    ]
+    for key in ("marks", "lines", "tints"):
+        for item in media.get(key) or []:
+            found.append(item["at"] + 0.7)
+            if isinstance(item.get("out"), (int, float)):
+                found.append(item["out"] - 0.1)
+    return found + [arc["t1"] + 0.1 for arc in media.get("arcs") or []]
+
+
 def frames(build: Path, extra: str | None) -> int:
     import numpy as np
     from PIL import Image
@@ -499,6 +567,9 @@ def frames(build: Path, extra: str | None) -> int:
             first = last = (shot["t0"] + shot["t1"]) / 2
         for moment in (first, (first + last) / 2, last):
             moments[round(moment, 2)] = shot["id"]
+        for moment in map_moments(shot.get("media") or {}):
+            if first <= moment <= last:
+                moments[round(moment, 2)] = shot["id"]
         for spec in shot["over"]:
             moments[round(min(max(spec["at"] + 0.7, first), last), 2)] = shot["id"]
             # a stop that pops its name as it is reached (route big: 8% from its left edge, over its note)

@@ -60,7 +60,7 @@ When you change the code:
 - **The studio and the audio engine share module names** (`qa.py`, `audio.py`, `render.py`), so `studio.py` runs narration, the mix and the file check as their own processes. Keep it that way.
 - **`studio.py` builds its own environment** when playwright, Pillow or numpy is missing; a stage script run on its own does not and reads NOT CHECKED.
 - **Every motion runs on its shot's or device's own clock**, never film time, or a gap earlier in the film changes a shot's pixels and `changed` flags it. A film's own `graphics.js` must do the same.
-- **A new drawing device goes into `kit_graphics.js`, never into `TYPES`** in `kit.js`: a built-in type wins over a film's device of the same name (lint L19). A device that scales landed type caps its peak at the safe box, and `check frames` must shoot the frame where it lands.
+- **A new drawing device goes into `kit_graphics.js` (a large one into a file of its own beside it, as `kit_atlas.js`), never into `TYPES`** in `kit.js`: a built-in type wins over a film's device of the same name (lint L19). A device that scales landed type caps its peak at the safe box, and `check frames` must shoot the frame where it lands.
 - **Pair frames by number, not by timestamp**: container times are rounded to milliseconds, so pairing by time compares neighbours.
 - **A caption-pager change moves every later page**, so a finished film keeps the engine it was made with.
 - **Chrome's frames are not bit-stable**: type edges differ by 1 or 2 of 255 between runs. `selftest.py --render` compares by digest, then by 60 px block means.
