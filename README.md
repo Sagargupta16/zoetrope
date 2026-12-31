@@ -30,7 +30,7 @@ Then start a new session and ask for a video. It asks at most three questions, s
   <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="docs/readme/how-it-works-dark-phone.svg">
   <source media="(max-width: 1011px)" srcset="docs/readme/how-it-works-light-phone.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/how-it-works-dark.svg">
-  <img src="docs/readme/how-it-works-light.svg" width="880" alt="How the promo video was made, one film four times. 1, the storyboard in the chat: six beats with their times, Problem, Ask, Drop, Payoff, Who does it and End card. You approve, or nothing is built. 2, the proof sheet: the builder draws a still of each beat and the reviewer looks. It first says PROOF: FIX (2), two stills are fixed, then PROOF: PASS, and you approve. 3, the render: frames, music and effects become one .mp4 of 450 frames. 4, the checks: 44 checks with 0 FIX, among them safe area, contrast, reading time, flashes, loudness and sound sync, then a reviewer. DELIVERED, 15 s, 5.1 MB.">
+  <img src="docs/readme/how-it-works-light.svg" width="880" alt="How the promo video was made, one film four times. 1, the storyboard in the chat: six beats with their times, Problem, Ask, Drop, Payoff, Who does it and End card. You approve, or nothing is built. 2, the proof sheet: the builder draws a still of each beat. Its checks first say PROOF: FIX (2), two stills are fixed, then PROOF: PASS; the reviewer looks, and you approve. 3, the render: frames, music and effects become one .mp4 of 450 frames. 4, the checks: 44 checks with 0 FIX, among them safe area, contrast, reading time, flashes, loudness and sound sync. DELIVERED, 15 s, 5.1 MB, and then a reviewer looks at the file.">
 </picture>
 </p>
 
@@ -64,7 +64,7 @@ On a phone, open the picture to zoom in. Its source is `docs/zoetrope-flow.workf
 
 ## Run it
 
-Ask in your own words, or name the skill first: `/zoetrope:zoetrope a 30 second launch video for <product>`. Say the length, the shape and the sound if you know them. Without them it takes 30 s, 16:9 at 1920x1080 and 30 fps, with music at 120 BPM. It stops at the storyboard and at the proof sheet for your approval. Videos land in `outputs/<slug>/` under your current folder unless you name another.
+Ask in your own words, or name the skill first: `/zoetrope:zoetrope a 30 second launch video for <product>`. Say the length, the shape and the sound if you know them. If you leave them out it asks, and offers 30 s, 16:9 at 1920x1080 and 30 fps, with music at 120 BPM. It stops at the storyboard and at the proof sheet for your approval. Videos land in `outputs/<slug>/` under your current folder unless you name another.
 
 | You say | What fits |
 | --- | --- |
@@ -343,7 +343,7 @@ The manual is [references/studio.md](skills/zoetrope/references/studio.md) (pipe
 | `agents/zoetrope-reviewer.md` | The fresh-eyes reviewer the skill launches after the proof and after the render: REVIEW PASS or REVIEW FIX with coded findings. |
 | `scripts/check.py` | The repo gate (ZC001 to ZC008), no LLM: run it before every commit; CI runs it too. |
 | `scripts/build_pictures.py` | Draws the two animated pictures of this README into `docs/readme/`, from facts it checks against the repo. |
-| `docs/` | The README's pictures (`readme/`), the flow diagram (`zoetrope-flow.svg`) and its archify source, and the 15 s promo made with the skill (`zoetrope-promo.mp4`) with its GIF preview. These two are the only media committed: `.gitignore` lets `docs/*.mp4` and `docs/*.gif` through. |
+| `docs/` | The README's pictures (`readme/`), the flow diagram (`zoetrope-flow.svg`) and its archify source, and the 15 s promo made with the skill (`zoetrope-promo.mp4`) with its GIF preview. The MP4 and the GIF are the only video files committed: `.gitignore` lets `docs/*.mp4` and `docs/*.gif` through. |
 | `.github/workflows/ci.yml` | The repo gate, the engine self test on a fresh copy of the engine, and the studio's quick self test, on Ubuntu. |
 | `CHANGELOG.md` | Every change, with the reason. |
 | `outputs/` | Videos made in this folder, gitignored (the promo in `docs/` is the one exception). |

@@ -4,7 +4,7 @@ Every change to this copy of the video-producer package it was adapted from. The
 
 ## 2.13.1 - 2026-12-31
 
-- **The README shows how to install zoetrope and how a video gets made in two animated pictures**, in dark and light, for desktop and phone. `scripts/build_pictures.py` draws them and stops when a fact in them no longer matches the repo. The second one is the real build of the promo, with the two FIX rows of its first proof. The flow diagram stays, folded, with its card and check counts brought up to date.
+- **The README shows how to install zoetrope and how a video gets made in two animated pictures**, in dark and light, for desktop and phone. `scripts/build_pictures.py` draws them and stops when the promo, a check code, an agent name, the audio question or an approval sentence they show has changed. The second one is the real build of the promo, with the two FIX rows of its first proof. The flow diagram stays, folded, with its card and check counts brought up to date.
 - **One install line** (`claude plugin install zoetrope --marketplace Sagargupta16/zoetrope`), a section for agents other than Claude Code that says what is missing there (the two agents), example requests, and all 41 style cards listed by family.
 - **Corrected in the README**: as a plugin the skill is called `/zoetrope:zoetrope`; the studio's lint has 19 rules, not 18; ComfyUI is needed for generated pictures only; CI runs the studio's quick self test too.
 

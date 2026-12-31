@@ -548,7 +548,7 @@ INSTALL = Install(
         ("next", ""),
         ("ok", "Video: rendered, checked and delivered"),
     ],
-    about="In a terminal, claude plugin install zoetrope adds the skill zoetrope and two agents, "
+    about="In a terminal, claude plugin install zoetrope --marketplace Sagargupta16/zoetrope adds the skill zoetrope and two agents, "
     "zoetrope-builder and zoetrope-reviewer. Then someone asks: make a 15 second launch video for "
     f"my app. The skill loads and asks: {ASKS} {CHOICES}. Next come a storyboard to approve, a "
     "proof sheet to approve, and the video, rendered, checked and delivered.",
@@ -832,7 +832,7 @@ def how_it_works(theme: str, phone: bool) -> None:
         f"Then rendered: {FRAMES} frames, music and effects in one .mp4. Then checked: "
         f"{PASSED} checks with 0 FIX, among them "
         + ", ".join(label.lower() for _, label, _ in CHECKS)
-        + ", and a reviewer agent. Only then it is DELIVERED.",
+        + ". The file is DELIVERED, and then a reviewer agent looks at it.",
         sizes,
     )
 
