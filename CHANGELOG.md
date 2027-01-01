@@ -4,7 +4,7 @@ Every change to this copy of the video-producer package it was adapted from. The
 
 ## 2.13.2 - 2027-01-01
 
-- **A folder name with an apostrophe no longer stops the studio engine.** `render` could not join its parts when the film's path held a `'`, and `changed` could not measure a film when the temp folder's path did (a user name such as O'Brien). The parts list now names each part by its file name, and the measurement runs inside its temp folder.
+- **A folder name with an apostrophe no longer stops the studio engine.** `render` could not join its parts when the film's path held a `'`, and `changed` could not measure a film when the temp folder's path did (a user name such as O'Brien). The parts list now escapes the apostrophe in each part's path, and the measurement runs inside its temp folder.
 - **A shot id that is not a file name is refused.** A clip's frames go to `media/<id>`, which is emptied first, so an id of `..` in `shots.json` deleted the build folder.
 
 ## 2.13.1 - 2026-12-31
