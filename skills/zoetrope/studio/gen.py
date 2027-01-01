@@ -226,6 +226,12 @@ def load(build: Path, write: bool = True) -> tuple[dict, dict, Path]:
             f"no shots.json in {build}: make the build and run build first"
         )
     plan = json.loads((build / "shots.json").read_text(encoding="utf-8"))
+    for shot in plan["shots"]:
+        # a shot's id names its files, and unpack empties media/<id> first: ".." there is the build folder
+        if not re.fullmatch(r"[\w-]+(\.[\w-]+)*", str(shot["id"])):
+            raise SystemExit(
+                f"shot id {shot['id']!r} is not a file name: use letters, digits, - and _"
+            )
     media = build / "media"
     if write:
         media.mkdir(parents=True, exist_ok=True)

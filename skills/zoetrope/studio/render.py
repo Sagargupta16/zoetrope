@@ -380,9 +380,12 @@ def render(
     # Each part is listed with its exact length. Without it the concat demuxer takes the length from the part's
     # container, which holds it in milliseconds, so a part of 76 frames (2.533333 s) pulled every later frame
     # of the film a third of a millisecond early; a comparison that pairs frames by time then pairs neighbours.
+    # An entry is an absolute path: ffmpeg cuts the list's own folder at a "#" when it resolves a relative one.
+    # Inside its quotes an apostrophe is written as '\''.
+    quote = "'\\''"
     listing.write_text(
         "".join(
-            f"file '{part.as_posix()}'{chr(10)}duration {(edges[index + 1] - edges[index]) / fps:.6f}{chr(10)}"
+            f"file '{part.as_posix().replace(chr(39), quote)}'{chr(10)}duration {(edges[index + 1] - edges[index]) / fps:.6f}{chr(10)}"
             for index, (part, _) in enumerate(jobs)
         ),
         encoding="utf-8",
