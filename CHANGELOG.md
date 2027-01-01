@@ -6,6 +6,7 @@ Every change to this copy of the video-producer package it was adapted from. The
 
 - **A folder name with an apostrophe no longer stops the studio engine.** `render` could not join its parts when the film's path held a `'`, and `changed` could not measure a film when the temp folder's path did (a user name such as O'Brien). The parts list now escapes the apostrophe in each part's path, and the measurement runs inside its temp folder.
 - **A shot id that is not a file name is refused.** A clip's frames go to `media/<id>`, which is emptied first, so an id of `..` in `shots.json` deleted the build folder.
+- **The speech check uses av 18.1.1.** 18.1.0 was pulled from PyPI for memory corruption when it decodes audio with unusual channel layouts. The speech check hands its clips over as raw samples, so it never went through that code. The new lock makes every transcript run once more.
 
 ## 2.13.1 - 2026-12-31
 

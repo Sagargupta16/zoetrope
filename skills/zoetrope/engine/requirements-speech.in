@@ -9,10 +9,10 @@
 # Every package that changes the words is pinned here. Clips go in as raw float32, so faster-whisper never opens a file
 # itself; av stays below 19 anyway (its file path fails with av 19, SYSTRAN/faster-whisper#1589, fixed on main, not in
 # the 1.2.1 release). Versions read from PyPI on 2026-10-28, 2026-11-03 and 2026-11-16 (ctranslate2 4.9.0, onnxruntime
-# 1.32.0, numpy 2.5.5).
+# 1.32.0, numpy 2.5.5); av 18.1.1 on 2027-01-01, because 18.1.0 was pulled for memory corruption on odd channel layouts.
 faster-whisper==1.2.1
 ctranslate2==4.9.0
-av==18.1.0
+av==18.1.1
 onnxruntime==1.32.0
 tokenizers==0.23.3
 numpy==2.5.5
