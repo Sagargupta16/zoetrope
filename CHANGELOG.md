@@ -2,6 +2,11 @@
 
 Every change to this copy of the video-producer package it was adapted from. The version numbers are this copy's own; the package as received is 1.0.0. File and section names in 1.0.0 and 1.1.0 refer to the package's original layout (`references/01-producer-playbook.md` to `10-qa-and-house-rules.md`).
 
+## 2.13.2 - 2027-01-01
+
+- **A folder name with an apostrophe no longer stops the studio engine.** `render` could not join its parts when the film's path held a `'`, and `changed` could not measure a film when the temp folder's path did (a user name such as O'Brien). The parts list now names each part by its file name, and the measurement runs inside its temp folder.
+- **A shot id that is not a file name is refused.** A clip's frames go to `media/<id>`, which is emptied first, so an id of `..` in `shots.json` deleted the build folder.
+
 ## 2.13.1 - 2026-12-31
 
 - **The README shows how to install zoetrope and how a video gets made in two animated pictures**, in dark and light, for desktop and phone. `scripts/build_pictures.py` draws them and stops when the promo, a check code, an agent name, the audio question or an approval sentence they show has changed. The second one is the real build of the promo, with the two FIX rows of its first proof. The flow diagram stays, folded, with its card and check counts brought up to date.

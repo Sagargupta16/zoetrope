@@ -232,9 +232,7 @@ def measure(
         return None, "ffmpeg not found"
     with tempfile.TemporaryDirectory() as folder:
         stats = Path(folder) / "psnr.log"
-        name = stats.as_posix().replace(
-            ":", chr(92) + ":"
-        )  # the filter reads a bare colon as an option separator
+        # ffmpeg runs in this folder, so the filter names the file bare: a path needs its colons and quotes escaped
         cut = f"crop=iw:ih-{crop}:0:{crop}" if crop else "null"
         # psnr pairs frames by time, so both inputs are numbered afresh, frame n at n / fps. Their own times
         # will not do: a seeked input starts half a frame late and one at frame 0 does not, and a film whose
@@ -251,10 +249,10 @@ def measure(
             # the difference first, then the mean of each block: the brightest pixel left is the worst block
             graph += (
                 f"blend=all_mode=difference,{small},signalstats,"
-                f"metadata=print:key=lavfi.signalstats.YMAX:file='{name}'"
+                f"metadata=print:key=lavfi.signalstats.YMAX:file={stats.name}"
             )
         else:
-            graph += f"psnr=stats_file='{name}'"
+            graph += f"psnr=stats_file={stats.name}"
         limit = [] if count is None else ["-frames:v", str(count)]
         done = subprocess.run(
             [
@@ -263,10 +261,10 @@ def measure(
                 "error",
                 *seek(new_from, fps),
                 "-i",
-                str(new),
+                str(new.resolve()),
                 *seek(old_from, fps),
                 "-i",
-                str(old),
+                str(old.resolve()),
                 "-lavfi",
                 graph,
                 *limit,
@@ -274,6 +272,7 @@ def measure(
                 "null",
                 "-",
             ],
+            cwd=folder,
             capture_output=True,
             text=True,
             encoding="utf-8",

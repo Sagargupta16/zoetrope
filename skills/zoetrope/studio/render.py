@@ -382,7 +382,7 @@ def render(
     # of the film a third of a millisecond early; a comparison that pairs frames by time then pairs neighbours.
     listing.write_text(
         "".join(
-            f"file '{part.as_posix()}'{chr(10)}duration {(edges[index + 1] - edges[index]) / fps:.6f}{chr(10)}"
+            f"file '{part.name}'{chr(10)}duration {(edges[index + 1] - edges[index]) / fps:.6f}{chr(10)}"
             for index, (part, _) in enumerate(jobs)
         ),
         encoding="utf-8",
