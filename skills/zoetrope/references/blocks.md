@@ -77,7 +77,7 @@ When the user has a brand, `brand.json` sits in the working folder:
 
 ## Footage (footage.py)
 
-Clips the brief lists, never fetched. `python footage.py prepare <name|all>` decodes `clips/<name>.mp4` once into `clips/<name>/` with a `clip.json`; `check` and `info` read it. A name has no suffix (`rain`, for `clips/rain.mp4`); a name with a video suffix or a folder part is a path from the working folder instead. Two videos with one stem (`a.mp4` and `a.mov`) would share a cache folder, so both are refused until one is renamed. In scenes.py, `footage.Clip(name, fit="cover"|"contain", mode="hold"|"loop"|"bounce", start=0.0, speed=1.0)` and `.frame(t, size=None)` give a pure, frame-exact RGB. `run_all.py` stops with `CLIP:` lines when a source is missing or its cache is stale.
+Clips the brief lists, never fetched. `python footage.py prepare <name|all>` decodes `clips/<name>.mp4` (or the same name with another video suffix) once into `clips/<name>/` with a `clip.json`; `check` and `info` read it. A name has no suffix (`rain`, for `clips/rain.mp4`); a name with a video suffix or a folder part is a path from the working folder instead. Two videos with one stem (`a.mp4` and `a.mov`) would share a cache folder, so both are refused until one is renamed; so is a file whose name another folder's file already holds the cache of. In scenes.py, `footage.Clip(name, fit="cover"|"contain", mode="hold"|"loop"|"bounce", start=0.0, speed=1.0)` and `.frame(t, size=None)` give a pure, frame-exact RGB. `run_all.py` stops with `CLIP:` lines when a source is missing or its cache is stale.
 
 ## Sources
 

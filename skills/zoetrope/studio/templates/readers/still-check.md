@@ -28,7 +28,8 @@ media folder instead, and say so in its note.
 ## Return
 
 Write `proof/checklist_answers.json`: a JSON list of `{"still": id, "item": "C1".."C6", "ok": true|false,
-"frame": the frame path you looked at, "note": one line of what you see}`. Give one answer for every still
+"picture": the still's mark from its heading in the checklist, "frame": the frame path you looked at, "note": one line
+of what you see}`. Give one answer for every still
 and every item; a missing answer counts as a fault. `ok: false` needs a note that names the fault and a
 concrete fix (re-prompt with what, or restage as type on a plate or as a drawing). Then return the count of
 `ok: false` answers and the list of stills they belong to.

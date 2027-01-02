@@ -2,7 +2,8 @@
 # quiz.json in the working folder; every answer must be on screen (text_items, alpha 0.5 or more) or in the
 # narration. An answer only in the narration is a NOTE (a muted autoplay viewer misses it), one found nowhere a FIX.
 # The gate is opt-in: no quiz.json, no rows. Idea from Code2Video's TeachQuiz and Paper2Video's PresentQuiz.
-#   python qa_quiz.py [folder]   the rows, then the questions without answers for the reviewer to answer from frames
+#   python qa_quiz.py [folder]          the questions without answers, for the reviewer to answer from the frames
+#   python qa_quiz.py [folder] --rows   the Q210 rows, which name the answers: read them after answering
 # quiz.json: {"questions": [{"q": "How far is Mars?", "answer": "225 million km", "keys": ["225", "million", "km"]}]}
 # keys is optional (the words of answer); all keys must be found together on one frame (or in one narration line),
 # case-insensitive and accent-blind, a number in digits or words.
@@ -245,16 +246,20 @@ def check_rows(ctx):
 
 
 def main(argv):
-    folder = argv[1] if len(argv) > 1 else "."
+    show = "--rows" in argv
+    folder = next((a for a in argv[1:] if a != "--rows"), ".")
     rows = quiz_rows(folder)
     if not rows:
         print(f"no {QUIZ} in {folder}: the quiz gate is opt-in")
         return 0
-    for r in rows:
-        print(C.line(r))
     qs, _ = _read(folder)
-    if qs:
-        print("\nAnswer from the frames, without the script:")
+    if show or not qs:
+        for r in rows:
+            print(C.line(r))
+    else:
+        print(
+            "Answer from the frames, without the script, then run this again with --rows:"
+        )
         for i, q in enumerate(qs, 1):
             print(f"{i}. {q['q']}".encode("ascii", "backslashreplace").decode("ascii"))
     return C.exit_code(rows)

@@ -81,13 +81,13 @@ class Comfy:
 
         comfy = get(batch, "comfy") or {}
         self.root = Path(str(get(batch, "root") or ".")).resolve()
-        self.exe = Path(str(get(comfy, "exe") or "comfy"))
+        self.exe = Path(str(get(comfy, "exe") or "comfy")).expanduser()
         home = get(comfy, "home")
         if not home:
             raise SystemExit(
                 "the batch config has no comfy.home (the ComfyUI folder that holds input/ and output/)"
             )
-        self.home = Path(str(home))
+        self.home = Path(str(home)).expanduser()
         self.url = str(get(comfy, "url") or DEFAULT_URL).rstrip("/")
 
 
@@ -404,6 +404,23 @@ def stills(ctx: Comfy, build: Path, only: str | None, reseed: bool) -> None:
         print(f"still {shot['id']} seed {seed} {took:.0f} s", flush=True)
 
 
+def take(media: Path, shot: dict) -> str | None:
+    """Which take of the clip before it a chained clip (`from`) continues: the mark of that clip's last frame."""
+    last = media / str(shot.get("from")) / "last.png"
+    if not shot.get("from") or not last.is_file():
+        return None
+    return hashlib.sha256(last.read_bytes()).hexdigest()[:16]
+
+
+def hold_takes(plan: dict, state: dict, media: Path, owner: str) -> None:
+    """Before owner's clip is made again: a clip from before 2.14.1 that continues it notes the take it was made
+    from, or nothing would show that it is an older one."""
+    for shot in plan["shots"]:
+        clip = state.get(shot["id"], {}).get("clip")
+        if shot.get("from") == owner and clip and (now := take(media, shot)):
+            clip.setdefault("continues", now)
+
+
 def start_image(shot: dict, media: Path) -> Path:
     if shot.get("from"):
         return media / shot["from"] / "last.png"
@@ -416,12 +433,13 @@ def unpack(clip: Path, folder: Path) -> int:
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
     scale = "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,unsharp=5:5:0.5:5:5:0.0"
-    sh(
+    done = sh(
         [
             "ffmpeg",
             "-hide_banner",
             "-loglevel",
             "error",
+            "-nostdin",
             "-y",
             "-i",
             str(clip),
@@ -433,6 +451,30 @@ def unpack(clip: Path, folder: Path) -> int:
         ]
     )
     frames = sorted(folder.glob("f*.jpg"))
+    # a file cut short can end with exit 0: its header still says how long it was (give or take one frame)
+    told = sh(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=avg_frame_rate,duration",
+            "-of",
+            "csv=p=0",
+            str(clip),
+        ]
+    ).stdout.strip()
+    found = re.fullmatch(r"(\d+)/([1-9]\d*),([\d.]+)", told)
+    want = int(found[1]) / int(found[2]) * float(found[3]) if found else 0
+    short = len(frames) < want - 1.5
+    if done.returncode or not frames or short:
+        shutil.rmtree(folder)  # part of a clip would play as if it were all of it
+        why = f"{len(frames)} of its {want:.0f} frames came out. " if short else ""
+        raise SystemExit(
+            f"{clip.name} could not be unpacked: {why}{done.stderr.strip()[-300:]}"
+        )
     sh(
         [
             "ffmpeg",
@@ -497,6 +539,7 @@ def clips(ctx: Comfy, build: Path, only: str | None, reseed: bool) -> None:
     free_models(ctx)
     slug = plan["slug"]
     workflow = media / "_ltx_i2v.json"
+    skipped = []
     for shot in wanted(plan, only):
         spec = shot.get("clip")
         if not spec:
@@ -504,12 +547,6 @@ def clips(ctx: Comfy, build: Path, only: str | None, reseed: bool) -> None:
         spec = {**CLIP, **plan.get("clip_defaults", {}), **spec}
         entry = state.setdefault(shot["id"], {})
         source = start_image(shot, media)
-        if not source.exists():
-            print(
-                f"clip {shot['id']}: start image {source.name} is missing, skipped",
-                flush=True,
-            )
-            continue
         target = media / f"{shot['id']}.mp4"
         key = digest(
             [
@@ -519,10 +556,22 @@ def clips(ctx: Comfy, build: Path, only: str | None, reseed: bool) -> None:
                 state.get(shot.get("from") or "", {}).get("clip", {}).get("hash"),
             ]
         )
+        if not source.exists():
+            print(
+                f"clip {shot['id']}: start image {source.name} is missing, skipped",
+                flush=True,
+            )
+            held = target.exists() and entry.get("clip", {}).get("hash") == key
+            if not held or (reseed and only):  # a clip adopted alone has no still
+                skipped.append(shot["id"])
+            continue
         bump = entry.get("clip", {}).get("bump", 0) + (1 if reseed and only else 0)
+        before = take(media, shot)
         if (
             target.exists()
             and entry.get("clip", {}).get("hash") == key
+            # a clip from before 2.14.1 says so only once that clip is made again (hold_takes)
+            and entry["clip"].get("continues", before) == before
             and not (reseed and only)
         ):
             continue
@@ -548,6 +597,9 @@ def clips(ctx: Comfy, build: Path, only: str | None, reseed: bool) -> None:
         )
         made, took = comfy_run(ctx, workflow, prefix, ".mp4")
         shutil.copyfile(made, target)
+        hold_takes(plan, state, media, shot["id"])
+        entry.pop("clip", None)  # until its frames are out, there is no clip
+        save(media, state)
         count = unpack(target, media / shot["id"])
         entry["clip"] = {
             "hash": key,
@@ -557,9 +609,14 @@ def clips(ctx: Comfy, build: Path, only: str | None, reseed: bool) -> None:
             "frames": count,
             "fps": spec["fps"],
             "generator": "LTX-2.5 distilled int8 i2v",
+            **({"continues": before} if before else {}),
         }
         save(media, state)
         print(f"clip {shot['id']} seed {seed} {count} frames {took:.0f} s", flush=True)
+    if skipped:
+        raise SystemExit(
+            f"clips not made: {', '.join(skipped)} (no start image: run stills, or the clip before it, first)"
+        )
 
 
 def adopt(root: Path, build: Path, only: str | None, source: str | None) -> None:
@@ -599,11 +656,15 @@ def adopt(root: Path, build: Path, only: str | None, source: str | None) -> None
             "generator": "Z-Image Turbo int8",
             "adopted": str(still),
         }
+        entry.pop("clip", None)  # as after stills: the old clip is not this picture's
     clip = origin.with_suffix(".mp4")
     if shot.get("clip") and clip.exists():
         spec = {**CLIP, **plan.get("clip_defaults", {}), **shot["clip"]}
         target = media / f"{shot['id']}.mp4"
         shutil.copyfile(clip, target)
+        hold_takes(plan, state, media, shot["id"])
+        entry.pop("clip", None)
+        save(media, state)
         count = unpack(target, media / shot["id"])
         entry["clip"] = {
             "hash": digest(
@@ -620,6 +681,7 @@ def adopt(root: Path, build: Path, only: str | None, source: str | None) -> None
             "frames": count,
             "fps": spec["fps"],
             "generator": "LTX-2.5 distilled int8 i2v",
+            **({"continues": now} if (now := take(media, shot)) else {}),
             "adopted": str(clip),
         }
     save(media, state)

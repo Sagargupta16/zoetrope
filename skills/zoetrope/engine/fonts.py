@@ -4,6 +4,7 @@
 #   python fonts.py fetch   download what is missing, pinned to one google/fonts commit, each checked by sha256
 #   python fonts.py list    each family, its weights and whether its files are cached
 import hashlib
+import http.client
 import os
 import sys
 import urllib.parse
@@ -329,9 +330,14 @@ def fetch():
         if cached(r):
             continue
         folder, name, _, _, size, sha = r
-        data = urllib.request.urlopen(
-            SOURCE + f"{folder}/{urllib.parse.quote(name)}", timeout=60
-        ).read()
+        try:
+            data = urllib.request.urlopen(
+                SOURCE + f"{folder}/{urllib.parse.quote(name)}", timeout=60
+            ).read()
+        except (OSError, http.client.HTTPException) as e:
+            print(f"FAIL {name}: {e}")
+            bad += 1
+            continue
         if len(data) != size or hashlib.sha256(data).hexdigest() != sha:
             print(
                 f"FAIL {name}: {len(data)} bytes, sha256 {hashlib.sha256(data).hexdigest()[:12]}; want {size}, {sha[:12]}"

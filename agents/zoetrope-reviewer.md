@@ -113,7 +113,7 @@ carried them.
    `python -c "from PIL import Image; im = Image.open('proof.png'); h = 1161; [im.crop((0, y, im.width, min(im.height, y + h))).save(f'review/proof_row{y // h + 1}.png') for y in range(0, im.height, h)]"`
    pages it.
    Name every finding by its anchor cell, as `#7 C2: ...` (the number is the proof cell, `C2` the column and row of the grid drawn on it; `proof.anchor_box(cell, size)` maps a cell to pixels).
-   When `quiz.json` is in the folder, answer its questions from the frames alone before you read the Q210 rows: `python qa_quiz.py` prints them without answers. Then compare with the Q210 rows; an answer you could not read off a frame is a finding.
+   When `quiz.json` is in the folder, answer its questions from the frames alone before you read the Q210 rows: `python qa_quiz.py` prints them without answers. Then run `python qa_quiz.py --rows` and compare with the Q210 rows it prints; an answer you could not read off a frame is a finding.
    Then the directing checks (`references/playbook.md` section 5), each a P1
    with its still: the subject under a third of the frame height at a key
    moment, or against an edge; a caption over the subject; two stills in a

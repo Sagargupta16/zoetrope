@@ -40,11 +40,12 @@ def _bad_name(name):
 
 def _source(name, folder=CLIPS):
     """The video file a name stands for: a name with a video suffix or a folder part is a path, else
-    clips/<name>.mp4."""
+    clips/<name> with the first suffix of SUFFIXES that is there (.mp4 when none is)."""
     p = Path(name)
     if p.suffix.lower() in SUFFIXES or p.parent != Path("."):
         return p
-    return Path(folder, f"{name}.mp4")
+    here = [Path(folder, f"{name}{suffix}") for suffix in SUFFIXES]
+    return next((x for x in here if x.is_file()), here[0])
 
 
 def _dir(name, folder=CLIPS):
@@ -166,6 +167,14 @@ def prepare(name):
     if m and m.get("sha256") == digest and _frames(d) >= set(range(m["frames"])):
         print(f"{d.as_posix()}: ready ({m['frames']} frames at {m['fps']:g} fps)")
         return 0
+    # the folder is named after the file alone, so two files of one name in two folders would take turns in it
+    held = Path(m["source"]) if m and m.get("source") else src
+    if held.resolve() != src.resolve() and held.is_file():
+        print(
+            f"REFUSED: {d.as_posix()} holds the frames of {held.as_posix()}, and {src.as_posix()} would replace "
+            "them: rename one of the two files"
+        )
+        return 1
     info, why = _probe(src)
     if why:
         print(f"REFUSED: {why}")

@@ -1,5 +1,5 @@
 # requirements-kokoro.in : the narrator's environment (voice.py engine kokoro-ts), a side Python 3.13 environment,
-# because kokoro-onnx 0.6.1 declares requires-python <3.14; engine/requirements.txt stays Pillow and numpy only. These
+# kept apart from engine/requirements.txt, which stays Pillow and numpy only. These
 # lines are the one place the pins live; voice.py runs the compiled lock. After a change, compile the lock again from
 # this folder:
 #   uv pip compile --universal --generate-hashes --python-version 3.13 requirements-kokoro.in -o requirements-kokoro.txt
@@ -9,8 +9,9 @@
 # hashes and licences in voice.py KOKORO_FILES and references/voice.md), never fetched without the user's yes.
 # Every package that changes the phonemes or the sound is pinned here (espeak-ng comes in espeakng-loader). Licences:
 # kokoro-onnx MIT, onnxruntime MIT, phonemizer GPL-3.0, espeakng-loader bundles espeak-ng (GPL-3.0). Versions read from
-# PyPI on 2026-10-28, 2026-11-03 and 2026-11-16 (onnxruntime 1.32.0, phonemizer 3.6.0, numpy 2.5.5).
-kokoro-onnx==0.6.1
+# PyPI on 2026-10-28, 2026-11-03 and 2026-11-16 (onnxruntime 1.32.0, phonemizer 3.6.0, numpy 2.5.5),
+# and 2027-01-02 (kokoro-onnx 0.7.0: the same word times as 0.6.1, the sound 75 dB under the voice apart).
+kokoro-onnx==0.7.0
 onnxruntime==1.32.0
 phonemizer==3.6.0
 espeakng-loader==0.2.4
