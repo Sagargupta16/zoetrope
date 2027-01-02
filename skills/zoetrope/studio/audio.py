@@ -166,6 +166,8 @@ def write_mono(path: Path, samples) -> None:
 
 
 def narrate(batch, build: Path) -> None:
+    from build import asked
+
     engine(batch)
     build = Path(build)
     script = json.loads((build / "script.json").read_text(encoding="utf-8"))
@@ -282,6 +284,7 @@ def narrate(batch, build: Path) -> None:
                 "sr": SR,
                 "speech_end": speech_end,
                 "voice": narration.get("voice"),
+                "asked": asked(script),
                 "lines": lines,
             },
             indent=1,
@@ -300,6 +303,11 @@ def looped(path: Path, seconds: float, start: float = 0.0, end: float | None = N
     track = A._decode_mono(str(path))[int(start * SR) : int(end * SR) if end else None]
     need = int(seconds * SR)
     fade = int(2.5 * SR)
+    if len(track) < need and len(track) <= fade:
+        raise SystemExit(
+            f"music: {len(track) / SR:.2f} s of {Path(path).name} (from start to end) is too short to repeat: "
+            "give it more than 2.5 s"
+        )
     out = track.copy()
     while len(out) < need:
         ramp = np.linspace(0.0, 1.0, fade)
@@ -319,6 +327,9 @@ def envelope(length: int, fade_in: float, fade_out: float):
 
 
 def add(bus, sound, at: float, gain: float) -> None:
+    """Mix sound into bus from `at` seconds; what would fall before the film is left out, so its peak keeps its time."""
+    if at < 0:
+        sound = sound[int(-at * SR) :]
     start = max(0, int(at * SR))
     stop = min(len(bus), start + len(sound))
     if stop > start:
@@ -485,7 +496,6 @@ def mix(batch, build: Path, video: str | None = None) -> None:
                 "48000",
                 "-ac",
                 "2",
-                "-shortest",
                 "-movflags",
                 "+faststart",
                 str(final),

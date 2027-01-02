@@ -1308,7 +1308,7 @@ class KokoroTs(_Worker):
     use = "Kokoro-82M timestamped export through kokoro-onnx: word times from its per-phoneme durations"
     licence = "kokoro-onnx MIT, onnxruntime MIT, phonemizer and espeak-ng GPL-3.0; Kokoro-82M weights Apache-2.0"
     folder = "kokoro-82m-v1.0-onnx-timestamped"
-    # kokoro-onnx 0.6.1 declares requires-python <3.14, so it gets a side 3.13 environment
+    # a side environment; 3.13 is the Python its lock was compiled for
     python = "3.13"
     # every package that changes the sound or the phonemes, pinned in requirements-kokoro.in and locked
     lock = "requirements-kokoro.txt"
@@ -1486,7 +1486,7 @@ def write(path, y, sr):
 
 
 def kokoro_ts(job):
-    """Kokoro timestamped export through kokoro-onnx 0.6.1: per-phoneme times from the "durations" output."""
+    """Kokoro timestamped export through kokoro-onnx 0.7.0: per-phoneme times from the "durations" output."""
     from kokoro_onnx import Kokoro
 
     style = np.fromfile(job["style"], np.float32).reshape(-1, 1, 256)

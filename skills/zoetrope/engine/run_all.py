@@ -498,10 +498,15 @@ def scorer():
     p = Path("score.py")
     if p.is_file():
         tree = ast.parse(p.read_text(encoding="utf-8"))
-        if any(
-            isinstance(n, ast.FunctionDef) and n.name == "render_audio"
-            for n in tree.body
-        ):
+        made = set()  # a def, an import or an assignment at the top level
+        for n in tree.body:
+            if isinstance(n, ast.FunctionDef):
+                made.add(n.name)
+            elif isinstance(n, ast.ImportFrom):
+                made |= {a.asname or a.name for a in n.names}
+            elif isinstance(n, ast.Assign):
+                made |= {t.id for t in n.targets if isinstance(t, ast.Name)}
+        if "render_audio" in made:
             import score
 
             return score.render_audio

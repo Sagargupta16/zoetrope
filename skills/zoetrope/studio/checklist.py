@@ -7,14 +7,16 @@
                                                       missing or failed answer is a FIX (proof/qa_stills.json)
 
 From code: write(build) -> the checklist path; check(build) -> the number of FIX rows.
-An answer is {"still": "s02", "item": "C4", "ok": true, "frame": "proof/frames/t0012.30.png", "note": "..."}:
-ok is true when the still passes the item. An answer older than its still (media/<id>.png newer than
-checklist_answers.json) is a FIX: the still was remade after it was answered. Exit 0 PASS, 1 any FIX, 2 no
-readable shots.json, 64 a usage error.
+An answer is {"still": "s02", "item": "C4", "ok": true, "frame": "proof/frames/t0012.30.png", "picture": "1a2b3c4d",
+"note": "..."}:
+ok is true when the still passes the item. "picture" is the still's mark from the checklist: an answer whose mark is
+not its still's, or one with no mark and older than its still (media/<id>.png newer than checklist_answers.json), is a
+FIX: the still was remade after it was answered. Exit 0 PASS, 1 any FIX, 2 no readable shots.json, 64 a usage error.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -105,6 +107,12 @@ def chip_text(spec: dict) -> str:
     return text
 
 
+def mark(build: Path, still: str) -> str | None:
+    """A still's mark: 8 characters that change when its picture does."""
+    path = build / "media" / f"{still}.png"
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:8] if path.is_file() else None
+
+
 def stills(build: Path) -> list[dict]:
     """Every shot of shots.json that asks for a generated still, with what its uses show in the timeline."""
     plan = load(build / "shots.json")
@@ -180,8 +188,8 @@ def write(build: Path | str) -> Path:
         "",
         "One block per generated still. Open every frame named under it at full size, captions on, and answer each",
         "item C1 to C6 in proof/checklist_answers.json as",
-        '`{"still": "<id>", "item": "C1", "ok": true, "frame": "<frame path>", "note": "what you saw"}`',
-        "(ok: true when the still passes the item). `studio.py check <build> stills` turns a missing or failed",
+        '`{"still": "<id>", "item": "C1", "ok": true, "picture": "<its mark>", "frame": "<frame path>", "note": "what you saw"}`',
+        "(ok: true when the still passes the item; the mark is in the still's heading). `studio.py check <build> stills` turns a missing or failed",
         "answer into a FIX.",
         "",
     ]
@@ -195,7 +203,8 @@ def write(build: Path | str) -> Path:
     for still in found:
         out += [
             f"## {still['id']}"
-            + (f" (seed {still['seed']})" if still["seed"] is not None else ""),
+            + (f" (seed {still['seed']})" if still["seed"] is not None else "")
+            + (f", picture {seen}" if (seen := mark(build, still["id"])) else ""),
             "",
             f"Prompt: {still['prompt']}",
             "",
@@ -250,22 +259,27 @@ def rows_of(build: Path) -> list[dict]:
             given[(str(answer.get("still")), str(answer.get("item")))] = answer
     rows = []
     for still in found:
+        seen = mark(build, still["id"])
         for code, (name, _) in ITEMS.items():
             answer = given.get((still["id"], code))
             when = still["uses"][0]["t0"] if still["uses"] else None
             picture = build / "media" / f"{still['id']}.png"
             if (
                 answer is not None
-                and picture.is_file()
-                and picture.stat().st_mtime > answered
+                and seen
+                and (
+                    answer["picture"] != seen
+                    if answer.get("picture")
+                    else picture.stat().st_mtime > answered
+                )
             ):
                 rows.append(
                     {
                         "code": code,
                         "level": "FIX",
                         "t": when,
-                        "what": f"{still['id']}: {name}: the still was remade after it was answered (media/{still['id']}.png is newer than proof/checklist_answers.json)",
-                        "fix": "look at the new still's frames and answer it again in proof/checklist_answers.json",
+                        "what": f"{still['id']}: {name}: the still was remade after it was answered",
+                        "fix": f"look at the new still's frames and answer it again in proof/checklist_answers.json, with picture {seen}",
                     }
                 )
             elif answer is None:

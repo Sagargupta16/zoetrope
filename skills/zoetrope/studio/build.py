@@ -218,8 +218,31 @@ def load_partial(build: Path) -> tuple[dict, dict, dict | None]:
     return script, layout, shots
 
 
+def old_take(build: Path, spec: dict, state: dict) -> str | None:
+    """Why the clip frames on disk are not this shot's picture any more (gen.py stills and clips), or None."""
+    from gen import take
+
+    if not spec.get("clip"):
+        return None
+    made = state.get(spec["id"], {})
+    if "still" in made and "clip" not in made:
+        return "its still was drawn again after the clip"
+    then = made.get("clip", {}).get("continues")
+    if then and not spec.get("from"):
+        return "it was made to continue another clip"
+    if then and then != take(build / "media", spec):
+        return f"it continues an older take of {spec['from']}"
+    return None
+
+
 def media_of(
-    build: Path, shot: dict, owners: dict, state: dict, t0: float, warnings: list[str]
+    build: Path,
+    shot: dict,
+    owners: dict,
+    state: dict,
+    t0: float,
+    warnings: list[str],
+    specs: dict[str, dict],
 ) -> dict:
     media = shot.get("media")
     if isinstance(media, dict):
@@ -234,6 +257,24 @@ def media_of(
     folder = build / "media" / owner_id
     frames = sorted(folder.glob("f*.jpg")) if folder.exists() else []
     wants_clip = media != "still" and bool(frames)
+    still = build / "media" / f"{owner_id}.png"
+    if wants_clip and (why := old_take(build, specs.get(owner_id, {}), state)):
+        shown = still.exists()
+        warnings.append(
+            f"{shot['id']}: the clip of {owner_id} is stale ({why}); "
+            f"{'its still stands in for it' if shown else 'it still plays'}: run clips --only {owner_id}"
+        )
+        wants_clip = not shown
+    elif (
+        wants_clip
+        and "clip" not in specs.get(owner_id, {})
+        and still.exists()
+        and still.stat().st_mtime > frames[-1].stat().st_mtime
+    ):
+        warnings.append(
+            f"{shot['id']}: {owner_id} plays the clip frames in media/{owner_id}, and its still is newer: "
+            'delete that folder, or give the shot "media": "still", to show the still'
+        )
     if wants_clip:
         fps = state.get(owner_id, {}).get("clip", {}).get("fps", 24)
         # A cut-in keeps playing the owner clip from where the cut lands; "offset" names a point in it.
@@ -252,7 +293,6 @@ def media_of(
         ):  # -1 plays the clip backwards from its offset (an end card that lands on frame 0)
             found["rate"] = float(shot["rate"])
         return found
-    still = build / "media" / f"{owner_id}.png"
     if still.exists():
         small = still.with_suffix(".jpg")
         if not small.exists() or small.stat().st_mtime < still.stat().st_mtime:
@@ -292,8 +332,44 @@ def timeline(batch: object, build: Path) -> None:
         raise
 
 
+def asked(script: dict) -> dict:
+    """What the voice was made from: audio.py keeps it in layout.json, so a script changed since is found."""
+    keys = ("id", "text", "caption", "spoken", "gap")
+    lines = [{k: line[k] for k in keys if k in line} for line in script["lines"]]
+    rest = {k: script[k] for k in ("lexicon", "voice", "lead", "gap") if k in script}
+    return {"lines": lines, **rest}
+
+
+def old_voice(script: dict, layout: dict) -> list[str]:
+    """What differs between script.json and the script the voice read; a layout from before 2.14.1 holds its lines
+    only as they were shown and spoken."""
+    now, then = asked(script), layout.get("asked")
+    if then is None:
+        if [x["id"] for x in layout["lines"]] != [x["id"] for x in now["lines"]]:
+            return ["the list of lines"]
+        changed = []
+        for line, was in zip(now["lines"], layout["lines"]):
+            shown, spoken = (  # "In {1883|eighteen eighty-three}" holds both
+                line.get(key) or re.sub(r"\{([^|}]*)\|([^}]*)\}", side, line["text"])
+                for key, side in (("caption", r"\1"), ("spoken", r"\2"))
+            )
+            pairs = ((shown, was["text"]), (spoken, was.get("spoken", spoken)))
+            if any("".join(x.split()) != "".join(y.split()) for x, y in pairs):
+                changed.append(line["id"])
+        return changed
+    if [line["id"] for line in now["lines"]] != [line["id"] for line in then["lines"]]:
+        return ["the list of lines"]
+    changed = [a["id"] for a, b in zip(now["lines"], then["lines"]) if a != b]
+    rest = sorted((set(now) | set(then)) - {"lines"})
+    return changed + [key for key in rest if now.get(key) != then.get(key)]
+
+
 def write_timeline(batch: object, build: Path) -> None:
     script, layout, plan = load(build)
+    if changed := old_voice(script, layout):
+        raise SystemExit(
+            f"the voice is older than the script ({', '.join(changed)} changed since): run voice again"
+        )
     lines = {line["id"]: line for line in layout["lines"]}
     state_file = build / "media" / "state.json"
     state = (
@@ -327,7 +403,13 @@ def write_timeline(batch: object, build: Path) -> None:
     duration = snap(starts[-1] + float(last["len"]))
     ends = starts[1:] + [duration]
     warnings: list[str] = []
+    if duration < layout["speech_end"] - 0.05:
+        warnings.append(
+            f"{last['id']}: the film ends at {duration:.2f} s and cuts off the voice, which speaks until "
+            f"{layout['speech_end']:.2f} s: give it a len of {layout['speech_end'] - starts[-1] + 0.3:.1f} or more"
+        )
     owners: dict[str, dict] = {}
+    specs = {shot["id"]: shot for shot in shots}
     out_shots = []
     mute = []
     quiet = []
@@ -336,7 +418,7 @@ def write_timeline(batch: object, build: Path) -> None:
     rows = []
     for shot, t0, t1 in zip(shots, starts, ends, strict=True):
         owners[shot["id"]] = {"t0": t0}
-        media = media_of(build, shot, owners, state, t0, warnings)
+        media = media_of(build, shot, owners, state, t0, warnings, specs)
         length = t1 - t0
         if length < 0.8:
             warnings.append(

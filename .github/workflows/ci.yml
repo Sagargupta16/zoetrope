@@ -23,6 +23,9 @@ jobs:
       - name: Repo gate (dashes, secrets, home paths, frontmatter, links, JSON, manifests, line ends)
         run: uv run --no-project python scripts/check.py
 
+      - name: Style cards, router rows and kits agree
+        run: uv run --no-project python skills/zoetrope/engine/cards.py check
+
   selftest:
     runs-on: ubuntu-latest
     permissions:

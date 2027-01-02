@@ -94,12 +94,12 @@ for line in open("requirements.in", encoding="utf-8"):
     while read -r name want have; do
       [ -n "$name" ] || continue
       if [ "$have" = "MISSING" ]; then
-        echo "FIX  $name is pinned to $want in requirements.in but requirements.txt does not install it -> uv pip compile --universal --generate-hashes requirements.in -o requirements.txt (in engine/)"
+        echo "FIX  $name is pinned to $want in requirements.in but requirements.txt does not install it -> uv pip compile --universal --generate-hashes --output-file=requirements.txt requirements.in (in engine/)"
         fail=1
       elif [ "$have" = "$want" ]; then
         echo "ok   $name $have, equal to its requirements.in pin"
       else
-        echo "FIX  $name $have installs from requirements.txt but requirements.in pins $want -> uv pip compile --universal --generate-hashes requirements.in -o requirements.txt (in engine/)"
+        echo "FIX  $name $have installs from requirements.txt but requirements.in pins $want -> uv pip compile --universal --generate-hashes --output-file=requirements.txt requirements.in (in engine/)"
         fail=1
       fi
     done <<< "$(printf '%s\n' "$pkg_out" | sed -n 's/^pkg //p')"

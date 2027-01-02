@@ -2,6 +2,32 @@
 
 Every change to this copy of the video-producer package it was adapted from. The version numbers are this copy's own; the package as received is 1.0.0. File and section names in 1.0.0 and 1.1.0 refer to the package's original layout (`references/01-producer-playbook.md` to `10-qa-and-house-rules.md`).
 
+## 2.14.1 - 2027-01-02
+
+Fixes from a full review of the tool. No new features. A film that passed keeps passing, except where a fault below was hidden.
+
+Studio engine:
+
+- **A redrawn still is what the film shows.** `stills` after `clips` left the old clip playing; the new still now stands in, with a warning that names the clip to make again. A clip that continues another is made again when that one was.
+- **A voice older than its script stops the build.** A line, a gap, the lexicon or the voice changed after `voice` ran built a film whose captions and sound disagreed.
+- **A clip that cannot be unpacked is an error**, not a shorter clip (a file cut short can unpack with exit 0, so the frames are counted), and `clips` ends with exit 2 naming the shots it could not make.
+- **The build warns when the film ends before the voice does**, and the sound is joined to the picture without cutting its last frames (3 of 686 in a test film).
+- **Answers about a still belong to its picture.** Remaking one still no longer leaves it passed when another one is answered later, and no longer fails the rest. Answers without the mark are checked as before.
+- **An accepted FIX no longer hides a check that could not run**: that stage exits 2.
+- Smaller: `comfy.home` and `comfy.exe` may start with `~`; music of 2.5 s or less that would have to repeat is refused with a reason; a sound placed before the start of the film keeps its timing.
+
+Engine:
+
+- **The speech check fails a number heard as another number.** "Two million" spoken as "two billion" was a NOTE, because the letters are close. Replayed over 4,048 transcribed lines of finished narrations, no verdict changed.
+- **`qa_quiz.py` no longer prints the answers with the questions**: `--rows` shows them.
+- `qa.py check --scenes` on a folder with no scenes.py is NOT CHECKED instead of reading the template's; text colours may be `#fff` or a name; `footage.py` finds a clip by its name whatever its video suffix, and refuses a second file that would replace another's frames; an imported or assigned `render_audio` in `score.py` is used; a failed font download no longer stops the others.
+
+Packages and docs:
+
+- playwright 1.66.1, ctranslate2 4.9.5, kokoro-onnx 0.7.0 and what they pull in. Narration keeps its word times. Side environments are built once more, and narration and transcripts run once more.
+- `engine/requirements.txt` and the studio's lock have headers written the way Renovate reads them.
+- CI checks the cards. SKILL.md says how `run_all.py audio` tests the picture, and SECURITY.md that the studio fetches its own missing fonts.
+
 ## 2.14.0 - 2027-01-02
 
 A film plan made by six roles, and three things that find or prevent what still frames do not show. Existing films, style cards and checks are unchanged. A new voiced piece well over 15 s gets one more step, the cold read.

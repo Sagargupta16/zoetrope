@@ -13,7 +13,7 @@ from pathlib import Path
 
 import contract as C
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 
 
 def contact_sheet(draw, SCHEDULE, fps=30, cols=4, w=480):
@@ -548,9 +548,9 @@ VISIBLE = 0.05
 
 
 def _rgb(c):
-    if isinstance(c, str):
-        h = c.lstrip("#")
-        return tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
+    if isinstance(c, str):  # #F7F3EA, F7F3EA, #fff or a name Pillow draws with
+        bare = re.fullmatch(r"[0-9a-fA-F]{6}", c)
+        return ImageColor.getrgb(f"#{c}" if bare else c)[:3]
     return tuple(c[:3])
 
 
@@ -1380,6 +1380,16 @@ def check(
     n, d = (int(x) for x in p["fps"].split("/"))
     rate = n / d
     sched = scn = None
+    if scenes_dir and not Path(scenes_dir, "scenes.py").is_file():
+        # without this the template's scenes.py, beside qa.py, would be read in its place
+        return [
+            C.not_checked(
+                "Q100",
+                f"no scenes.py in {scenes_dir}, so no gate ran",
+                "pass --scenes <the video's working folder>, or leave it out to check the file alone",
+                item="qa",
+            )
+        ]
     if (
         scenes_dir
     ):  # SCHEDULE, DURATION and an optional BPM from the video's own scenes.py

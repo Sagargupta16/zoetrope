@@ -843,7 +843,8 @@ def run_stage(stage: str, build: Path) -> int:
     elif code == FIX:
         rows = load_rows(result) if rows is None else rows
         if rows is not None and not open_fixes(build, rows):
-            code = PASS
+            unread = [row for row in rows if row.get("level") == "NOT CHECKED"]
+            code = NOT_CHECKED if unread else PASS
     return code
 
 

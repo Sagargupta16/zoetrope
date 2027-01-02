@@ -63,7 +63,7 @@ Run `build` again after any change to `shots.py`, `shots.json`, `script.json`, `
 
 ## 4. Every generated still (`proof/checklist.md`, answered in `proof/checklist_answers.json`)
 
-Open each frame the checklist names at full size with the captions on, corners and bottom included, and answer each item per still. A missing or failed answer, or an answer older than its still (the still was remade after it was answered), is a FIX in `check stills`. `build` and `check frames` rewrite `proof/checklist.md`, so it names a frame for every use.
+Open each frame the checklist names at full size with the captions on, corners and bottom included, and answer each item per still. A missing or failed answer, or an answer given for an earlier picture (its `picture` mark is not the still's), is a FIX in `check stills`. `build` and `check frames` rewrite `proof/checklist.md`, so it names a frame for every use.
 
 - [check C1] The wrong object: is it the thing the film names, checked end to end against `still.check` and the real thing?
 - [check C2] Later than the date: nothing in the frame is later than the date it stands under (fenders, buoys, rivets, machine stitching, milled coins, wires, modern dress).

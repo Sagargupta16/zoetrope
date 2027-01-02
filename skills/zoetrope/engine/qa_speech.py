@@ -6,7 +6,9 @@
 #   python qa_speech.py fetch                 download the model (147.8 MB, MIT), pinned, each file checked
 #   qa.py speech narration/narration.json     Q806 alone, right after voice.synthesize (exit 1 on a FIX)
 import argparse
+import decimal
 import difflib
+import functools
 import hashlib
 import http.client
 import itertools
@@ -441,10 +443,130 @@ def _key(atom):
     return "".join(r[0]) if len(r) == 1 else f"#{'|'.join(''.join(x) for x in r)}"
 
 
+# to, for, won and ate are folded into two, four, one and eight, so these four alone may be no number at all: they
+# count as one only beside another number word or in front of a scale or percent
+ALSO_WORDS = ("two", "four", "one", "eight")
+SCALES = {"hundred": 100} | {
+    w: 1000**n for n, w in enumerate(("thousand", "million", "billion", "trillion"), 1)
+}
+
+
+@functools.lru_cache(maxsize=1)
+def _numerals():
+    """{a number word in any form (twenty, twenties, twentieth), as _plain folds it: (the word, its value)}"""
+    values = {w: n for n, w in enumerate(ONES)}
+    values |= {w: 10 * n for n, w in enumerate(TENS) if w} | SCALES
+    return {
+        _plain(form[-1]): (w, n)
+        for w, n in values.items()
+        for form in ([w], _plural([w]), _ordinal([w]))
+    }
+
+
+def _value(words):
+    """The digits a run of number words stands for: twenty six hundred is 2600, eighteen fifty nine 1859. A last zero
+    after a number is the cents of $15.00."""
+    if len(words) > 1 and words[-1][0] == "zero":
+        words = words[:-1]
+    out, total, part, last = "", 0, 0, None
+    for w, n in words:
+        if w == "zero" and last in SCALES:  # two thousand oh five
+            continue
+        if w in SCALES:
+            part = max(part, 1) * n
+            if n > 100:
+                total, part = total + part, 0
+        elif last is None or last in SCALES or (w in ONES[1:10] and last in TENS):
+            part += n
+        else:  # a year or a code, said in pieces
+            out, total, part = f"{out}{total + part}", 0, n
+        last = w
+    return f"{out}{total + part}"
+
+
+def _decimal(whole, words):
+    """The value of a number with a point: whole, and the number words after it (three point five million)."""
+    times = 1
+    while len(words) > 1 and words[-1][0] in SCALES:
+        times *= words[-1][1]
+        words = words[:-1]
+    return f"{decimal.Decimal(f'{whole}.{_value(words)}') * times:f}"
+
+
+def _same(x, y):
+    """True when two values are one number: 2.0 and 2, .05 heard as 05, nineteen ninety nine and 19.99."""
+    bare = [v.replace(".", "").strip("0") for v in (x, y)]
+    return x == y or ("." in x + y and bare[0] == bare[1])
+
+
+def _amounts(atoms, i, j):
+    """The numbers atoms i to j say: a set with one tuple of values per reading; "three point five" is one value."""
+    numerals = _numerals()
+    after = {w for r in (atoms[j][1] if j < len(atoms) else []) for w in r[:1]}
+    scaled = "percent" in after or any(
+        w in numerals and numerals[w][0] in SCALES for w in after
+    )
+    out = set()
+    for reading in itertools.islice(
+        itertools.product(*(a[1] for a in atoms[i:j])), 256
+    ):
+        words = [w for r in reading for w in r if w != "and"]
+        for k in range(1, len(words)):  # four oh five, two point oh
+            before = words[k - 1]
+            if words[k] in ("o", "oh") and (before in numerals or before == "point"):
+                words[k] = _plain("zero")
+        runs = [
+            (number, list(run))
+            for number, run in itertools.groupby(words, numerals.__contains__)
+        ]
+        values = []
+        for k, (number, run) in enumerate(runs):
+            if not number:
+                continue
+            named = [numerals[w] for w in run]
+            if k > 1 and runs[k - 1][1] == ["point"]:
+                values[-1] = _decimal(values[-1], named)
+                continue
+            last = k == len(runs) - 1
+            sure = scaled if last else runs[k + 1][1][0] == "percent"
+            if k + 2 < len(runs) and runs[k + 1][1] == ["point"]:
+                sure = True
+            if len(run) > 1 or sure or numerals[run[0]][0] not in ALSO_WORDS:
+                values.append(_value(named))
+        out.add(tuple(values))
+    return out
+
+
+def _other_number(said, got, i1, i2, j1, j2):
+    """True when said[i1:i2] and got[j1:j2] hold as many numbers each and name different ones. A block can hold part of
+    a number ("twenty" of twenty fourteen against "2014"), so a number the other line says there, with the words beside
+    its block, is no difference."""
+    a, b = _amounts(said, i1, i2), _amounts(got, j1, j2)
+    pairs = [(x, y) for x in a for y in b if x and len(x) == len(y)]
+    if not pairs or a & b or any(all(map(_same, x, y)) for x, y in pairs):
+        return False
+
+    def there(atoms, start, stop):
+        """Every single number said by a run of up to 6 atoms that holds part of the block."""
+        spans = (
+            (i, j)
+            for i in range(max(0, start - 5), stop)
+            for j in range(max(i, start) + 1, min(len(atoms), i + 6) + 1)
+        )
+        found = (x for i, j in spans for x in _amounts(atoms, i, j))
+        return {x[0] for x in found if len(x) == 1}
+
+    def holds(block, line):
+        return any(_same(v, w) for x in block for v in x for w in line)
+
+    return not holds(b, there(said, i1, i2)) and not holds(a, there(got, j1, j2))
+
+
 def compare(said, got):
     """Where got (atoms heard) differs from said (atoms of the script): [(kind, said block, got block)], kind one of
-    missing, extra, near (a NOTE: close in letters) and wrong. Blocks that spell the same words, such as "2026" and
-    "twenty twenty six" or "night time" and "nighttime", are not differences."""
+    missing, extra, near (a NOTE: close in letters) and wrong. A number heard as another number is wrong however close
+    its letters are (million and billion). Blocks that spell the same words, such as "2026" and "twenty twenty six" or
+    "night time" and "nighttime", are not differences."""
     sm = difflib.SequenceMatcher(
         None, [_key(a) for a in said], [_key(a) for a in got], autojunk=False
     )
@@ -467,7 +589,9 @@ def compare(said, got):
                 )
             )
             short = max(len(x) for x in _joins(s) | _joins(g)) <= SHORT
-            out.append(("near" if close >= NEAR or short else "wrong", s, g))
+            other = _other_number(said, got, i1, i2, j1, j2)
+            near = (close >= NEAR or short) and not other
+            out.append(("near" if near else "wrong", s, g))
     return out
 
 
