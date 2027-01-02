@@ -18,8 +18,8 @@ The public `zoetrope` Claude Code plugin (marketplace `Sagargupta16/zoetrope`). 
 
 ## Loading and agents
 
-- Installed as a plugin, the agents are `zoetrope:zoetrope-builder` and `zoetrope:zoetrope-reviewer`; through the local junctions they load as `zoetrope-builder` and `zoetrope-reviewer`. Claude Code reads `~/.claude/agents/` recursively, so the agents junction must point at `agents/` only: pointed at the whole folder, every `.md` here would load as an agent.
-- A new or renamed agent type does not appear in a session that was already running. There, launch a general-purpose agent and tell it to follow `agents/zoetrope-builder.md` or `agents/zoetrope-reviewer.md`.
+- Installed as a plugin, the agents are `zoetrope:zoetrope-builder`, `zoetrope:zoetrope-reviewer` and `zoetrope:zoetrope-cold-reader`; through the local junctions they load under the same names without the prefix. Claude Code reads `~/.claude/agents/` recursively, so the agents junction must point at `agents/` only: pointed at the whole folder, every `.md` here would load as an agent.
+- A new or renamed agent type does not appear in a session that was already running. There, launch a general-purpose agent and tell it to follow the agent's file in `agents/`.
 - To prove a fresh load, run this in the Terminal panel (a Bash child cannot use the Desktop-managed Bedrock login):
   `claude -p "Without running any tools, answer two lines only. Line 1: the first 12 words of the description of the skill named zoetrope, or NOT FOUND. Line 2: the names of your custom subagent types, comma separated."`
 
@@ -61,7 +61,7 @@ When you change the code:
 - **The studio and the audio engine share module names** (`qa.py`, `audio.py`, `render.py`), so `studio.py` runs narration, the mix and the file check as their own processes. Keep it that way.
 - **`studio.py` builds its own environment** when playwright, Pillow or numpy is missing; a stage script run on its own does not and reads NOT CHECKED.
 - **Every motion runs on its shot's or device's own clock**, never film time, or a gap earlier in the film changes a shot's pixels and `changed` flags it. A film's own `graphics.js` must do the same.
-- **A new drawing device goes into `kit_graphics.js` (a large one into a file of its own beside it, as `kit_atlas.js`), never into `TYPES`** in `kit.js`: a built-in type wins over a film's device of the same name (lint L19). A device that scales landed type caps its peak at the safe box, and `check frames` must shoot the frame where it lands.
+- **A new drawing device goes into `kit_graphics.js` (a large one into a file of its own beside it, as `kit_atlas.js` and `kit_character.js`), never into `TYPES`** in `kit.js`: a built-in type wins over a film's device of the same name (lint L19). A device that scales landed type caps its peak at the safe box, and `check frames` must shoot the frame where it lands.
 - **Pair frames by number, not by timestamp**: container times are rounded to milliseconds, so pairing by time compares neighbours.
 - **A caption-pager change moves every later page**, so a finished film keeps the engine it was made with.
 - **Chrome's frames are not bit-stable**: type edges differ by 1 or 2 of 255 between runs. `selftest.py --render` compares by digest, then by 60 px block means.
@@ -103,6 +103,9 @@ A 60 s 2D video: proof 39 to 46 min of agent time and 270k to 390k tokens, rende
 - A change to `envs.py` or a lock: a copy of each lock with one package's hashes zeroed must end `ENV: FIX ... Hash mismatch` (the main lock through `envs.py`, a side lock through `envs.side` on a scratch `ZOETROPE_ENVS`), with nothing left at the target; then one narrated build and one 3D proof plate, which build the side venvs.
 - A change to a `blocks_*.py` module: `python blocks_preview.py <scratch folder> --kits` and look at every sheet, then a scratch scenes.py that uses the changed block passes `run_all.py proof` at both sizes with 0 FIX (Q1201 purity, Q1202 and Q1205 follow the import into the block module).
 - A change to `qa_scan.py`'s seam scan (Q1106): rerun the calibration over finished films before trusting new floors.
+- A change to `qa_jumps.py`: `python qa_jumps.py selftest` ends `JUMPS SELFTEST: PASS (14 scenes)`, then run it over two or three finished films and look at the sheets: a new threshold that passes the drawn scenes can still flood a real film.
+- A change to `qa_shots.py`: `python qa_shots.py selftest` ends `SHOTS SELFTEST: PASS (14 lists)`. Its columns and words are those of `references/film-crew.md` and `film-plan.md`: change them together.
+- A change to `kit_character.js`: the studio selftest holds the movement; a limb that flips shows only in `studio.py jumps` on a film with the figure.
 - A change to `sampler.py`: `python skills/zoetrope/engine/sampler.py demo outputs/scratch/demo.wav` twice gives the same bytes; the pitch, onset and seam scripts are in `outputs/scratch/sampler/` and `outputs/scratch/refute/` (gitignored: they go when that folder is cleaned).
 - `python skills/zoetrope/engine/cards.py check` ends `CARDS: OK (41 cards ...)` after any change to a card, the router or a kit.
 - `python scripts/check.py` ends `<n> files checked, 0 problems` (dashes, secret-shaped strings, home paths, the SKILL.md frontmatter, broken Markdown links, JSON, manifest versions, CR bytes). CI (`.github/workflows/ci.yml`) runs it, the engine selftest on a fresh copy and the studio's quick selftest.

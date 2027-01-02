@@ -5,6 +5,7 @@
   python studio/studio.py status <batch>
   python studio/studio.py script|voice|build|render|table|package|stills|clips|adopt|check|sheet|review <build> ...
   python studio/studio.py look <build> [--step 1.25]
+  python studio/studio.py jumps <build>
   python studio/studio.py keep <build> <name>
   python studio/studio.py changed <build> [--before OLD.mp4] [--db 45]
   python studio/studio.py diff <batch> [--against SNAPSHOT|<folder>]
@@ -1194,6 +1195,51 @@ def cmd_look(args) -> int:
     return PASS
 
 
+# where the caption pages change, as shares of the height (.k-cap in kit.css: two lines from 1074 px of 1920)
+CAPTIONS = "0.55-0.66"
+
+
+def cmd_jumps(args) -> int:
+    """What blinks out or jumps in one frame inside a shot, with the frames either side: the engine's jump finder,
+    told where this film cuts. A report: nothing waits for it."""
+    import qa
+
+    build = build_dir(args.build)
+    cuts = []
+    try:
+        timeline = json.loads((build / "timeline.json").read_text(encoding="utf-8"))
+        video = build / "out" / f"{timeline['slug']}.mp4"
+        for shot in timeline["shots"][1:]:
+            tin = shot.get("tin") or {}
+            lap = tin.get("kind") in (
+                "whip",
+                "slide",
+                "zoom",
+                "fade",
+            )  # runtime.js OVERLAP
+            half = (tin.get("d") or 0) / 2 if lap else 0
+            cuts.append(f"{max(0, shot['t0'] - half):.4f}-{shot['t0'] + half:.4f}")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        print(f"NOT CHECKED: timeline.json gives no cuts ({error})")
+        return NOT_CHECKED
+    if not video.is_file():
+        print(f"missing {video}: run render first")
+        return NOT_CHECKED
+    if video.stat().st_mtime < (build / "timeline.json").stat().st_mtime:
+        # its cuts are not where the timeline says
+        print(f"REFUSED out/{video.name} is older than timeline.json: run render again")
+        return REFUSED
+    finder = qa.engine_dir() / "qa_jumps.py"
+    if not finder.is_file():
+        print(
+            f"NOT CHECKED: {finder} is missing: this batch's engine is from before 2.14.0"
+        )
+        return NOT_CHECKED
+    command = [sys.executable, str(finder), str(video), f"--cuts={','.join(cuts)}"]
+    command += ["--blind", CAPTIONS, "--out", str(build / "proof" / "jumps")]
+    return subprocess.run(command, check=False).returncode
+
+
 def cmd_sheet(args) -> int:
     build = build_dir(args.build)
     proof = build / "proof"
@@ -1519,6 +1565,7 @@ def make_parser() -> argparse.ArgumentParser:
     add("package", cmd_package, "build")
     p = add("look", cmd_look, "build")
     p.add_argument("--step", type=float, default=1.25)
+    add("jumps", cmd_jumps, "build")
     p = add("keep", cmd_keep, "build")
     p.add_argument("name")
     p = add("changed", cmd_changed, "build")
@@ -1542,11 +1589,11 @@ LIGHT_CHECKS = ("plan", "lint", "stills")  # standard library only
 
 
 def needs_packages(argv: list[str]) -> bool:
-    """Whether the command loads playwright, Pillow or numpy: voice, render, sheet, look, and every check but plan,
-    lint and stills. The rest runs on the standard library, so `selftest.py --quick` needs no environment."""
+    """Whether the command loads playwright, Pillow or numpy: voice, render, sheet, look, jumps, and every check but
+    plan, lint and stills. The rest runs on the standard library, so `selftest.py --quick` needs no environment."""
     if not argv:
         return False
-    if argv[0] in ("voice", "render", "sheet", "look"):
+    if argv[0] in ("voice", "render", "sheet", "look", "jumps"):
         return True
     return argv[0] == "check" and not any(item in LIGHT_CHECKS for item in argv[1:])
 

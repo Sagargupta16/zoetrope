@@ -61,7 +61,13 @@ jobs:
           uv run --no-project python envs.py
           uv run --no-project --with-requirements requirements.txt python qa.py selftest
 
-      - name: Studio self test (the lint's 18 rules, shotkit, a drawn probe film's timeline; standard library only)
+      - name: Jump finder and shot list self tests
+        run: |
+          cd "$RUNNER_TEMP/selftest"
+          uv run --no-project --with-requirements requirements.txt python qa_jumps.py selftest
+          python qa_shots.py selftest
+
+      - name: Studio self test (the lint's 19 rules, shotkit, the character's movement, a drawn probe film's timeline; standard library only)
         run: uv run --no-project python -I skills/zoetrope/studio/selftest.py --quick
 
       - name: Show the template QA findings on failure

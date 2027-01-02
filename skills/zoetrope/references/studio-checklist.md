@@ -13,6 +13,7 @@ One line per rule of `studio.md` (beside this file), in the order a builder walk
 - [look] A late payoff is promised early on screen, and the stretch before it carries a lower third from its first frame.
 - [look] The film's question and its answer are title size, not list size.
 - [look] No em or en dashes, no emoji, no greeting, no "did you know".
+- [look] The script has had a cold read (`studio/templates/readers/cold-read.md`) by a new reader who saw only its lines, and every drop it named is fixed or answered before the voice is made. Optional for a clip of about 15 s.
 
 ## 2. The shot list (`shots.py`), then `studio.py build`
 
@@ -96,6 +97,7 @@ Open each frame the checklist names at full size with the captions on, corners a
 - [qa V02] The file is under 95 MB.
 - [qa V03] The picture changes at least every 3 s on the file itself.
 - [look] Watch it once with the sound off and once with it on, as a first-time viewer.
+- [look] `studio.py jumps <build>` and its sheets: nothing blinks out, pops in or jumps inside a shot unless it is meant to (a hard stamp). Optional for a clip of about 15 s.
 - [look] Before `package`: `studio.py look <build>` and open every sheet of `proof/look/` (a frame every 1.25 s of the file, and on `cuts_NN.png` the frames either side of every cut). Every reader saying READY is not the bar; `package` refuses a film nobody looked at since its last render.
 
 ## 7. The text under the film (`post.json`)

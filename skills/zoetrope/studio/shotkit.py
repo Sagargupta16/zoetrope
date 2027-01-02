@@ -219,7 +219,8 @@ class Plan:
     """The shots of one film, the layered blocks that fix them, and the files they write."""
 
     def __init__(self, slug: str, look: str, format: str | None = None):
-        """`format="short"` is a film of 15 to 60 s (the plan check's lengths and clip count follow it)."""
+        """`format="short"` is a film of 15 to 60 s (the plan check's lengths and clip count follow it);
+        `"story"` one of 15 to 179 s whose pace is its director's: the pace rules are NOTEs (qa.py STORY_ASKS)."""
         self.slug = slug
         self.look = look
         self.format = format

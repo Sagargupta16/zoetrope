@@ -258,6 +258,8 @@ Flags, as the parsers have them (read 2026-11-12):
 | `verify` | `[video]` (default the approved file), `--scenes .`; `VERIFY: SAME` exits 0, `VERIFY: DIFFERS` 1, `VERIFY: NOT CHECKED` 2, and any error reads as 2, never 1 |
 | `calib` | `--fps 30`, `--size 320x180`, `--out calib`; writes `video.mp4`, `mix_raw.wav`, `mix.wav` and `calib.mp4` there and refuses a folder that holds a build (`refused: <folder> holds a build (...)`); any other error (a bad `--size`) keeps its own message |
 | `audiostrip` | `video` (or `mix.wav` at the proof stage), `--scenes`, `--out review/audio.png`; exit 2 with no audio (0 when `SILENT`) or no ebur128 summary |
+| `shots` | `plan` (a markdown file with a shot list: columns Time, Size, Camera, Why); exit 1 on a FIX, 2 when there is no such table. What it looks at: `film-crew.md` |
+| `jumps` | `video`, `--scenes .` (its cuts are left out), `--out review`; a report: exit 0 whatever it finds, 2 when the film could not be read |
 | `selftest` | `--quick`, `--only CODE[,CODE]`, `--keep`, `--bless` (draws the template again and stores it as this machine's golden set, then exits 0, or 2 when it cannot draw); exit 1 means a fixture missed or misread its planted fault, or the golden control failed, 2 a code with no fixture or a fixture missing |
 
 Template runs in a scratch copy, 2026-11-12: `qa.py audiostrip out.mp4 --scenes .` printed `wrote review/audio.png (1600x656) in 0.5 s: I -14.0 LUFS, TP -2.0 dBTP, 0 of 75 frames over -1 dBTP; sync: 2 within 1 frame (of 2 audio cues)`; `qa.py look out.mp4` wrote 3 frames at 480 px (`review\look.jpg` on Windows); `qa.py lint` gave `LINT: PASS (7 checks, 0 FIX, 0 NOTE, 0 NOT CHECKED)`; `qa.py owner --t 2.5` routed to `draw` (`scenes.py:102-111`, the template has no per-scene functions).
@@ -322,6 +324,17 @@ The purity gate draws at most 2 + 2n frames (n is 16): the first and last, both 
 ### Audio strip
 
 `python qa.py audiostrip out.mp4 --scenes .` (or `mix.wav` before the render) writes `review/audio.png`, 1600 px wide, for a reviewer who cannot hear: scenes and cuts, a log-frequency spectrogram (30 Hz to 16 kHz), the CUES ticks coloured by their Q902 status (green ok: the word says within 1 frame or in the Q902 window; red late, early or missing; grey not measured, not told apart, or not found by the detector), momentary and short-term loudness with the integrated line, the true peak per 100 ms with every frame over -1 dBTP in red (ebur128 FTPK), and the proof key cells by number. It reads every CUES form `contract.cues` reads. On the template: `wrote review/audio.png (1600x656) in 1.0 s: I -14.0 LUFS, TP -1.9 dBTP, 0 of 75 frames over -1 dBTP; sync: 2 within 1 frame (of 2 audio cues)` (2026-10-29).
+
+### Jump finder
+
+`python qa.py jumps out.mp4 --scenes .` reads every frame of the finished file and lists the moments inside a scene where part of the picture changes in a single frame: a label that is gone from one frame to the next, a thing that appears from nothing, a limb that flips. Each one is a row with its time and a strip on `review/jumps_NN.png`: two frames before, two after, the place boxed. Q1101 and Q1103 do not see these: Q1101 wants a frame that differs from both of its neighbours, and a thing that leaves and stays away does not; Q1103 reads cuts of the whole frame.
+
+- **Left out**: the cuts and transition windows of `scenes.py` (`SCHEDULE`, `CUTS`, `WINDOWS`), a flash (the same picture, brighter or darker), a fade or an entrance over two frames or more, and movement: a change counts only when it is at least 3 times what the same place does in the five steps either side.
+- **Four or more changes close together** are one row ("like a grid that fills or a count").
+- **It reports and never blocks.** A stamp that lands hard and a label that vanishes measure the same, so a person decides. It has no Q code, renames no file, and exits 0 whatever it finds (2 when it could not read the film). Without `--scenes` every change of the whole picture counts as a cut.
+- **It misses** a change smaller than about 70 px of a 1080 px frame or fainter than 7 of 255 levels, and a jump inside something that is moving fast already.
+
+It reads about 170 frames a second at 1080x1920 (2027-01-02). Optional for clips of about 15 s.
 
 ### Known limits
 

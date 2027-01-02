@@ -833,7 +833,8 @@ def l08(film: Film, rows: list[dict]) -> None:
         row(
             rows,
             "L08",
-            "FIX",
+            # a story may open on one long look (qa.py STORY_ASKS)
+            "NOTE" if film.tl.get("format") == "story" else "FIX",
             0.0,
             f"{len(changes)} picture change(s) in the first 3.5 s",
             "three or more cuts or punch-ins before 3.5 s",

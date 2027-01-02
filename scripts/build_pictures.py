@@ -507,7 +507,7 @@ CODES = next(
 )
 AGENTS = sorted(path.stem for path in ROOT.glob("agents/*.md"))
 
-assert AGENTS == ["zoetrope-builder", "zoetrope-reviewer"]
+assert AGENTS == ["zoetrope-builder", "zoetrope-cold-reader", "zoetrope-reviewer"]
 ASKS = "How should this sound?"
 CHOICES = "1) Music only 2) A narrator voice 3) Podcast-style voices (one or two hosts)"
 assert f'"{ASKS} {CHOICES}"' in SKILL
@@ -531,6 +531,7 @@ INSTALL = Install(
         ("zoetrope", "the skill you talk to"),
         ("zoetrope-builder", "agent: draws and renders"),
         ("zoetrope-reviewer", "agent: checks the result"),
+        ("zoetrope-cold-reader", "agent: reads the script cold"),
     ],
     pick=0,
     request="make a 15 second launch video for my app",
@@ -548,8 +549,8 @@ INSTALL = Install(
         ("next", ""),
         ("ok", "Video: rendered, checked and delivered"),
     ],
-    about="In a terminal, claude plugin install zoetrope --marketplace Sagargupta16/zoetrope adds the skill zoetrope and two agents, "
-    "zoetrope-builder and zoetrope-reviewer. Then someone asks: make a 15 second launch video for "
+    about="In a terminal, claude plugin install zoetrope --marketplace Sagargupta16/zoetrope adds the skill zoetrope and three agents, "
+    "zoetrope-builder, zoetrope-reviewer and zoetrope-cold-reader. Then someone asks: make a 15 second launch video for "
     f"my app. The skill loads and asks: {ASKS} {CHOICES}. Next come a storyboard to approve, a "
     "proof sheet to approve, and the video, rendered, checked and delivered.",
 )

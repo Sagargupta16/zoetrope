@@ -49,6 +49,9 @@ Do not page through the engine or a kit to find a helper: read the index
   current folder, never inside `<skill>` (never commit anything from
   `outputs/`).
 - **Storyboard**: the approved table, style id, size, length, fps.
+- **Film plan** (when there is one): `film.md`, with the treatment, the light of
+  each scene and the shot list. Build each shot at its size, with its camera
+  move, for its reason; the words are in `<skill>/references/film-crew.md`.
 - **Audio plan**: music only (BPM, mood), or `narration/narration.json` and
   `narration/narration.wav` made in the parent session, which has already
   cleared `qa.py speech` (Q806) on them.

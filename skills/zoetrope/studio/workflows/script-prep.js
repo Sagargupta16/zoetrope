@@ -1,12 +1,12 @@
 export const meta = {
   name: 'script-prep',
-  description: 'Prepare one film script before any picture is made: sourced facts, a first draft, five independent readers, a revision and a final fact trace',
+  description: 'Prepare one film script before any picture is made: sourced facts, a first draft, five independent readers, a revision, a final fact trace and a cold read',
   phases: [
     { title: 'Facts', detail: 'every claim with two sources, saved to facts.md' },
     { title: 'Draft', detail: 'script v1 from the brief, the facts and the house rules' },
     { title: 'Study', detail: 'five independent readers of script v1' },
     { title: 'Revise', detail: 'one revision that answers every finding' },
-    { title: 'Trace', detail: 'every line of v2 against its sources' },
+    { title: 'Trace', detail: 'every line of v2 against its sources, and a cold read of its lines alone' },
   ],
 }
 
@@ -16,7 +16,8 @@ const BATCH = args.batch
 // studio.py runs in the studio's own environment (requirements.txt): plain python lacks numpy for the voice
 const CLI = `uv run --no-project --with-requirements ${BATCH}/studio/requirements.txt python ${BATCH}/studio/studio.py`
 // args: { batch, build, slug, topic, today, reference?, readFiles?, sourceNotes?, factsExtra?, draftRules?,
-//         scroller?, skeptic?, researcher? }
+//         scroller?, skeptic?, researcher?, cold? }
+// cold: false leaves out the cold read of v2. It is a report beside the trace: it changes no line and stops nothing.
 // researcher names a read-only web research agent type of your own for the fact lanes; without it they run
 // as plain workflow agents.
 const RESEARCHER = args.researcher ? { agentType: args.researcher } : {}
@@ -204,6 +205,13 @@ out.v2 = v2 ? { lines: v2.lines.length, words: v2.words, screen_hook: v2.screen_
 if (!v2) return stop('revise')
 
 phase('Trace')
+// The cold reader gets the lines and nothing else: no brief, no facts, no change log, no earlier finding.
+const coldRead = args.cold === false ? null : agent(`You read one script cold. Read ${BATCH}/studio/templates/readers/cold-read.md and do exactly what it says; its text is the only file you open. Write no file. Your final message is the read, in that file's format. No em or en dashes.
+
+THE LINES (id | what the voice says; the screen shows the same words as captions)
+on the screen at frame 0 | ${v2.screen_hook}
+${v2.lines.map(l => `${l.id} | ${l.spoken}`).join('\n')}`,
+  { label: 'cold-read', phase: 'Trace', model: MODEL.study, effort: EFFORT.study }).catch(() => null)
 const trace = await agent(`${CTX}
 
 lane: final fact trace of script v2 (the revision). The lines are below as JSON. For every line, fetch the source it names (facts.md gives the URLs; raw copies may sit under ${BATCH}/research/.doc-read/${args.slug}/) and decide: holds, fix or wrong. A line "holds" only when a page you read in this run supports every number, name, date and claim in it as worded, in both its caption and its spoken form (they must agree with each other too). Check the arithmetic of any figure, and that every hedge the source uses is still in the line. ${NOTFOUND}
@@ -213,6 +221,7 @@ Return a table: line id | holds, fix or wrong | source URL | the corrected wordi
 SCRIPT V2 (JSON):
 ${JSON.stringify(v2.lines)}`, { label: 'trace:v2', phase: 'Trace', ...RESEARCHER, model: MODEL.trace, effort: EFFORT.trace })
 
+if (coldRead) out.cold = (await coldRead) || 'the cold read returned nothing: run it again before the voice'
 out.trace = typeof trace === 'string' ? trace.slice(0, 2500) : trace
 if (!trace) return stop('trace')
 if (typeof trace === 'string') out.trace_file = await keep(`${build}/study_fact_trace_v2.md`, trace, 'trace-v2', 'Trace')
