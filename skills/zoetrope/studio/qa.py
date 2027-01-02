@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import math
 import re
 import subprocess
 import sys
@@ -123,6 +124,9 @@ def device_times(spec: dict) -> list[float]:
             for name in ("t0", "t1")
             if isinstance(count.get(name), (int, float))
         ]
+    if "figure" in (spec.get("type"), spec.get("graphic")):  # what the figure does
+        for key in ("looks", "walk", "hop", "faces"):
+            found += [item["at"] for item in spec.get(key) or []]
     for key in ("stops", "senses"):  # a rail's stops, a dictionary entry's senses
         for item in spec.get(key) or []:
             for name in ("at", "hotAt"):
@@ -174,7 +178,14 @@ END_CARD = {
     False: 2.5,
     True: 1.6,
 }  # seconds the last card holds at least, by "is it a short film" (P11)
-LENGTHS = {None: (60, 179), "short": (15, 60)}  # seconds, by the film's format (P01)
+LENGTHS = {
+    None: (60, 179),
+    "short": (15, 60),
+    "story": (15, 179),
+}  # seconds, by the film's format (P01)
+# What a narrated film owes its viewer and a story may refuse on purpose: the pace, the end card, the picture under a
+# drawing. In a film of format "story" these rows are NOTEs, questions for its director.
+STORY_ASKS = ("P02", "P03", "P05", "P06", "P09", "P11", "P12")
 CLIPS_A_MINUTE = 4  # the rule list's 8 clips in a two-minute film (P13)
 
 
@@ -202,8 +213,9 @@ def plan(build: Path) -> int:
         )
     ] or [0.0]
     middle = sorted(lengths)[len(lengths) // 2]
-    short = timeline.get("format") == "short"
-    least, most = LENGTHS["short" if short else None]
+    format = timeline.get("format")
+    short = format in ("short", "story")
+    least, most = LENGTHS.get(format, LENGTHS[None])
     if not least <= duration <= most:
         row(
             rows,
@@ -507,6 +519,10 @@ def plan(build: Path) -> int:
             + (" outside the exempt shots" if exempt else ""),
             f"the rule list asks for about {wanted} or more where the story moves (8 to 14 in two minutes)",
         )
+    if format == "story":
+        for item in rows:
+            if item["code"] in STORY_ASKS:
+                item["level"] = "NOTE"
     rate = sum(len(line["words"]) for line in layout["lines"]) / max(1.0, spoken)
     print(
         f"plan: {len(shots)} shots, {duration:.1f} s, median shot {middle:.2f} s, longest {max(lengths):.2f} s, speech {100 * cover:.0f}% at {rate:.2f} words/s"
@@ -542,6 +558,33 @@ def map_moments(media: dict) -> list[float]:
     return found + [arc["t1"] + 0.1 for arc in media.get("arcs") or []]
 
 
+def figure_moments(spec: dict) -> list[float]:
+    """When a figure (kit_character.js) is worth a frame: each look arrived, each walk in its stride and at rest, and
+    the top and the landing of each hop."""
+    if "figure" not in (spec.get("type"), spec.get("graphic")):
+        return []
+    found = [look["at"] + 0.5 for look in spec.get("looks") or []]
+    x, free = spec.get("x", 540), 0.0
+    for trip in sorted(spec.get("walk") or [], key=lambda trip: trip["at"]):
+        if trip["to"] == x:
+            continue
+        # kit_character.js route(): steps of 0.3 s and 105 px at size 560, one more to stop, one trip after the other
+        stride = 105 * (spec.get("size") or 560) / 560
+        took = trip.get("d") or 0.3 * max(
+            2, math.ceil(abs(trip["to"] - x) / stride) + 1
+        )
+        start = max(trip["at"], free)
+        x, free = trip["to"], start + took
+        found += [start + took / 2, free + 0.2]
+    free = 0.0
+    for one in sorted(spec.get("hop") or [], key=lambda one: one["at"]):
+        # a hop waits for the one before it to land: 0.24 s down, 0.46 s in the air
+        start = max(one["at"], free)
+        free = start + 0.7
+        found += [start + 0.47, start + 0.8]
+    return found
+
+
 def frames(build: Path, extra: str | None) -> int:
     import numpy as np
     from PIL import Image
@@ -567,7 +610,12 @@ def frames(build: Path, extra: str | None) -> int:
             first = last = (shot["t0"] + shot["t1"]) / 2
         for moment in (first, (first + last) / 2, last):
             moments[round(moment, 2)] = shot["id"]
-        for moment in map_moments(shot.get("media") or {}):
+        drawn = [moment for spec in shot["over"] for moment in figure_moments(spec)]
+        for moment in [
+            *drawn,
+            *figure_moments(shot.get("media") or {}),
+            *map_moments(shot.get("media") or {}),
+        ]:
             if first <= moment <= last:
                 moments[round(moment, 2)] = shot["id"]
         for spec in shot["over"]:
@@ -1102,7 +1150,7 @@ def file(build: Path, path: str | None) -> int:
             row(
                 rows,
                 "V03",
-                "FIX",
+                "NOTE" if timeline.get("format") == "story" else "FIX",
                 (index - 11) / 4,
                 "the picture does not change for 3 s",
                 "add motion, a cut or an overlay there",

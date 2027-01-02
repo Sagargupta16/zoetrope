@@ -621,8 +621,9 @@ const Kit = (() => {
     if (tl.tokens && tl.tokens.length) captions(tl.tokens, tl.mute || [], tl.quiet || [], tl.says || []);
     if (tl.progress !== false) progress(tl.duration);
   };
+  // device(name): a drawn device's own function, for a graphic that draws another one inside its world.
   // base(): the build's URL prefix, for a build's own graphics that load a picture (Stage.img(Kit.base() + src)).
   // pages(): the caption pages, [{t0, t1, text, line}] (quiet pages add quiet: true, pages that never show
   // add shown: false), for the lint.
-  return { mount, graphic, pop, slide, mark, fitPx, TYPES, base: () => base, pages: () => pageList.map(p => Object.assign({}, p)) };
+  return { mount, graphic, device: name => custom[name], pop, slide, mark, fitPx, TYPES, base: () => base, pages: () => pageList.map(p => Object.assign({}, p)) };
 })();

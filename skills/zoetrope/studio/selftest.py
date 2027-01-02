@@ -208,6 +208,88 @@ def part_pager() -> str | None:
     return None
 
 
+CHARACTER_HARNESS = """
+const fs = require("fs");
+const [runtime, character] = process.argv.slice(2).map(f => fs.readFileSync(f, "utf8"));
+globalThis.window = {};
+const C = new Function(runtime + ";const Kit = { graphic() {} };" + character + ";return Kit.character;")();
+const faults = [], say = (ok, text) => { if (!ok) faults.push(text); };
+const at = n => n / 120, near = (a, b, d) => Math.abs(a - b) <= d;
+
+// settle: over 1 once, by 5 to 15 percent, and exactly 1 from its end on
+const s = Array.from({ length: 121 }, (_, i) => C.settle(at(i), 0.5)), top = Math.max(...s);
+say(top > 1.05 && top < 1.15, "settle overshoots to " + top);
+say(s.slice(60).every(v => v === 1), "settle still moves after its time");
+say(Math.min(...s.slice(s.indexOf(top))) > 0.985, "settle swings back under 1");
+
+// blinks: shut within 60 ms, open within 120 more, 2 to 5 s apart
+const shut = Array.from({ length: 14400 }, (_, i) => C.blinks(3, at(i)));
+const peaks = shut.map((v, i) => (v === 1 && shut[i - 1] < 1 ? at(i) : 0)).filter(Boolean);
+const gaps = peaks.slice(1).map((v, i) => v - peaks[i]);
+say(peaks.length > 25 && Math.min(...gaps) > 1.9 && Math.max(...gaps) < 5.1, "blinks " + peaks.length + ", gaps " + Math.min(...gaps) + " to " + Math.max(...gaps));
+say(C.lid(0.06) === 1 && near(C.lid(0.18), 0, 1e-9), "a blink is not shut at 60 ms and open at 180");
+
+// gaze: the eyes have gone before the head starts, and both are at rest at the end
+const look = t => C.gaze([{ at: 1, x: 1, y: 0 }], t);
+say(look(1.06).eye.x > 0.9 && look(1.06).head.x === 0, "the head moves with the eyes");
+say(look(2).head.x === 1 && near(look(2).eye.x, 0.5, 1e-9), "the gaze does not come to rest");
+
+// walk: a foot that is down never moves, the body never jumps, both feet end beside each other
+for (const [x, trips, k] of [[200, [{ at: 0.5, to: 800 }], 1], [900, [{ at: 0.5, to: 300 }, { at: 4, to: 700, d: 1.5 }], 1.7], [500, [{ at: 0.2, to: 540 }], 1], [200, [{ at: 0.5, to: 900 }, { at: 1, to: 900 }, { at: 2, to: 300 }], 1]]) {
+  let last = C.walk(x, trips, 0, k);
+  for (let i = 1; i < 1200; i++) {
+    const now = C.walk(x, trips, at(i), k);
+    now.feet.forEach((f, n) => say(!(f.down && last.feet[n].down) || f.x === last.feet[n].x, "a planted foot slides at " + at(i)));
+    say(near(now.x, last.x, 9 * k), "the body jumps at " + at(i));
+    say(now.feet.some(f => f.down), "both feet are in the air at " + at(i));
+    last = now;
+  }
+  const to = trips[trips.length - 1].to;
+  say(near(last.x, to, 1e-9) && near(last.feet[0].x + last.feet[1].x, 2 * to, 1e-9) && last.feet.every(f => f.down), "the walk does not end on " + to);
+}
+
+// hop: on the ground while it dips and after it lands, still at the end
+const hop = t => C.hop([{ at: 1 }], t), up = 1 + C.HOP.dip, down = up + C.HOP.air;
+say(hop(up - 0.06).y === 0 && hop(up - 0.06).squash > 0.1, "no dip before the hop");
+say(hop((up + down) / 2).y > 150 && hop(down + 0.1).y === 0 && hop(down + 0.1).squash > 0.05, "no flight, or no give at the landing");
+say(near(hop(down + C.HOP.land).squash, 0, 1e-9), "the landing does not settle");
+
+// two hops asked for too close together: the second waits for the feet, and nothing jumps
+for (let i = 1, last = C.hop([{ at: 1 }, { at: 1.3 }], 0); i < 480; i++) {
+  const now = C.hop([{ at: 1 }, { at: 1.3 }], at(i));
+  say(near(now.y, last.y, 15) && near(now.squash, last.squash, 0.065), "a second hop jumps at " + at(i));
+  last = now;
+}
+
+// the same moment gives the same numbers, in whatever order it is asked for
+const all = t => JSON.stringify([C.walk(200, [{ at: 0.5, to: 800 }], t, 1), look(t), hop(t), C.blinks(3, t)]);
+const ahead = [0.4, 1.3, 2.2, 5].map(all), back = [5, 2.2, 1.3, 0.4].map(all).reverse();
+say(ahead.join() === back.join(), "a moment depends on what was drawn before it");
+console.log([...new Set(faults)].slice(0, 4).join("; "));
+"""
+
+
+def part_character() -> str | None:
+    """The movement in kit_character.js: one overshoot and then still, blinks with real timing, eyes before the
+    head, feet that stand still while they are down, and the same numbers for a moment whatever came before."""
+    node = shutil.which("node")
+    if not node:
+        return "character: node not found, so the movement was not checked"
+    with tempfile.TemporaryDirectory() as folder:
+        harness = Path(folder) / "character.js"
+        harness.write_text(CHARACTER_HARNESS, encoding="utf-8")
+        files = [str(STUDIO / name) for name in ("runtime.js", "kit_character.js")]
+        done = subprocess.run(
+            [node, str(harness), *files],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+    fault = last_line(done) if done.returncode else done.stdout.strip()
+    return f"character: {fault}" if fault else None
+
+
 def part_owner() -> str | None:
     """Two things the owner of a film relies on. status calls a script stale only when its lines changed (the
     voice step writes its measured read into script.md after `script` ran), and the gate of package reads the
@@ -1481,6 +1563,7 @@ def main(argv: list[str]) -> int:
             "caption pager: dates, units, a hedge with its negator, no number flashing alone",
             part_pager,
         ),
+        ("character: settles, blinks, looks, walks and hops", part_character),
         (
             "status reads a script by its lines, package asks for the look of its owner",
             part_owner,

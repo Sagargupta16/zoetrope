@@ -784,6 +784,8 @@ CLI_MODULES = (
     "qa_sync",
     "qa_speech",
     "qa_audiostrip",
+    "qa_jumps",
+    "qa_shots",
     "qa_selftest",
 )
 

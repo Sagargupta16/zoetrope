@@ -35,6 +35,10 @@ records a final PASS with `qa.py approve`.
 ## Read first
 
 - The scenario section in full, plus its "Rules for all" paragraph.
+- `film.md`, when the working folder or the brief has one: each shot's size,
+  camera move and light against the frames, whether the brightest thing is the
+  thing to look at, and whether the turn reads with the sound off. A shot that
+  does not do what its Why column says is a P1.
 - `<skill>/references/house-rules.md` and
   `<skill>/references/qa-gates.md` (the gate list and the Q codes).
 - The style card the scenario names, in `<skill>/references/styles/`, for the look

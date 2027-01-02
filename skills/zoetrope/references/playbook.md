@@ -85,7 +85,7 @@ Easing is the adverb: the same move reads confident (expo out), dreamy (sine in-
 
 ## 5. Directing
 
-A piece is judged in this order: sound, rhythm, camera, performance. A good-looking frame is only where it starts. These came from lemo-opuscar's director guide (MIT, read 2026-11-10), put in our words and measured against our own builds.
+A piece is judged in this order: sound, rhythm, camera, performance. A good-looking frame is only where it starts. Who decides what, in which order, and the camera and light vocabulary are in `film-crew.md`; this list is the craft. These came from lemo-opuscar's director guide (MIT, read 2026-11-10), put in our words and measured against our own builds.
 
 - **Three shapes before one.** Before the storyboard, write three candidate structures in a line each (a journey, a before and after, a countdown, a list that turns, a question and its answer), pick one and say why. The first idea for a style is usually its cliché.
 - **One subject, one want, one turn.** Someone or something wants something, it changes, and the end answers the opening: the same frame changed, the scale revealed, the thing done right the second time.

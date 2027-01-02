@@ -5,14 +5,14 @@
     "url": "https://github.com/Sagargupta16"
   },
   "metadata": {
-    "description": "Short videos made from code: storyboard, proof, render and measured QA, with a builder agent and a fresh-eyes reviewer."
+    "description": "Short videos made from code: storyboard, proof, render and measured QA, with a builder agent, a fresh-eyes reviewer and a cold reader for the script."
   },
   "plugins": [
     {
       "name": "zoetrope",
       "source": "./",
-      "description": "The zoetrope skill: 41 style cards, a builder and a reviewer agent, a Python engine that draws every frame as a pure function of time, numpy and recorded CC0 instruments mastered to -14 LUFS, optional Blender 3D plates, a block library, and 63 coded QA checks.",
-      "version": "2.13.2",
+      "description": "The zoetrope skill: 41 style cards, a builder, a reviewer and a cold-reader agent, a Python engine that draws every frame as a pure function of time, numpy and recorded CC0 instruments mastered to -14 LUFS, optional Blender 3D plates, a block library, and 63 coded QA checks.",
+      "version": "2.14.0",
       "license": "MIT",
       "category": "design"
     }
