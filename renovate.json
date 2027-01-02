@@ -6,7 +6,7 @@
     "minimumReleaseAge": null
   },
   "pip-compile": {
-    "managerFilePatterns": ["/(^|/)skills/zoetrope/engine/requirements(-[a-z]+)?\\.txt$/"]
+    "managerFilePatterns": ["/(^|/)skills/zoetrope/(engine|studio)/requirements(-kokoro|-speech)?\\.txt$/"]
   },
   "pip_requirements": {
     "enabled": false
@@ -14,8 +14,23 @@
   "packageRules": [
     {
       "matchManagers": ["pip-compile"],
+      "description": "Merged by hand: CI checks neither the narrator's sound nor the speech check's words. requirements-bpy.txt is left out, because its bytes are part of every 3D plate's key.",
       "groupName": "engine python environments",
-      "groupSlug": "engine-python"
+      "groupSlug": "engine-python",
+      "automerge": false,
+      "labels": ["dependencies"]
+    },
+    {
+      "description": "faster-whisper 1.2.1 asks for tokenizers below 1.",
+      "matchManagers": ["pip-compile"],
+      "matchPackageNames": ["tokenizers"],
+      "allowedVersions": "<1"
+    },
+    {
+      "description": "faster-whisper 1.2.1 cannot read a file with av 19.",
+      "matchManagers": ["pip-compile"],
+      "matchPackageNames": ["av"],
+      "allowedVersions": "<19"
     }
   ]
 }

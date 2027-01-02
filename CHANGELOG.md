@@ -2,6 +2,11 @@
 
 Every change to this copy of the video-producer package it was adapted from. The version numbers are this copy's own; the package as received is 1.0.0. File and section names in 1.0.0 and 1.1.0 refer to the package's original layout (`references/01-producer-playbook.md` to `10-qa-and-house-rules.md`).
 
+## 2.14.2 - 2027-01-02
+
+- **Renovate updates every Python lock but Blender's.** It could not read the headers of the narrator's and the speech check's locks and never looked at the studio's. A dry run now reads all four with no error. These updates are merged by hand, because CI checks neither the narrator's sound nor the words the speech check hears. tokenizers stays below 1 and av below 19 until faster-whisper takes them. Blender's lock is left out: its bytes are part of every 3D plate's key.
+- No package changed. The two lock files did, so their environments are built once more, and narration and transcripts run once more.
+
 ## 2.14.1 - 2027-01-02
 
 Fixes from a full review of the tool. No new features. A film that passed keeps passing, except where a fault below was hidden.

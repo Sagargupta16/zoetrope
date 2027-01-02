@@ -12,7 +12,7 @@
       "name": "zoetrope",
       "source": "./",
       "description": "The zoetrope skill: 41 style cards, a builder, a reviewer and a cold-reader agent, a Python engine that draws every frame as a pure function of time, numpy and recorded CC0 instruments mastered to -14 LUFS, optional Blender 3D plates, a block library, and 63 coded QA checks.",
-      "version": "2.14.1",
+      "version": "2.14.2",
       "license": "MIT",
       "category": "design"
     }

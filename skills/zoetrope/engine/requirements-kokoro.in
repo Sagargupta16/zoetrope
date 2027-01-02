@@ -2,7 +2,7 @@
 # kept apart from engine/requirements.txt, which stays Pillow and numpy only. These
 # lines are the one place the pins live; voice.py runs the compiled lock. After a change, compile the lock again from
 # this folder:
-#   uv pip compile --universal --generate-hashes --python-version 3.13 requirements-kokoro.in -o requirements-kokoro.txt
+#   uv pip compile --universal --generate-hashes --python-version=3.13 --output-file=requirements-kokoro.txt requirements-kokoro.in
 # voice.py hashes requirements-kokoro.txt into every part's cache key, so a new lock synthesizes again. envs.py builds
 # the environment from the lock with uv pip install --require-hashes, so a wheel whose sha256 differs from the lock's
 # is refused. NOT installed by setup.sh. Model and voice files are separate downloads (sizes,

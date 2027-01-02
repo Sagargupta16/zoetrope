@@ -1,7 +1,7 @@
 # requirements-speech.in : the speech check's environment (qa_speech.py, Q806 and Q807: faster-whisper base.en on the
 # CPU), a side Python 3.14 environment, so engine/requirements.txt stays Pillow and numpy only. These lines are the
 # one place the pins live; qa_speech.py runs the compiled lock. After a change, compile the lock again from this folder:
-#   uv pip compile --universal --generate-hashes --python-version 3.14 requirements-speech.in -o requirements-speech.txt
+#   uv pip compile --universal --generate-hashes --python-version=3.14 --output-file=requirements-speech.txt requirements-speech.in
 # qa_speech.py hashes requirements-speech.txt into every transcript's cache key, so a new lock transcribes again.
 # envs.py builds the environment from the lock with uv pip install --require-hashes, so a wheel whose sha256 differs
 # from the lock's is refused. NOT installed by setup.sh. The model is a separate download
